@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matriky Obišovce a Budimír</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="data/data.js"></script>
+<style>
+:root {
+  --bg: #f7f5f0; --panel: #ffffff; --text: #1f1d1a; --muted: #6b665e; --line: #e2ddd3;
+  --accent: #7a4b1e; --accent-soft: #f1e6d8; --unsure: #fff1c2; --unsure-text: #7a5a00;
+  --dead: #8a2c2c; --fixed: #dff2e1; --fixed-text: #1f6b2e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917; --panel: #24221f; --text: #ece8e1; --muted: #a39d93; --line: #3a3732;
+    --accent: #e0a96d; --accent-soft: #3a2f22; --unsure: #4a3d10; --unsure-text: #f3d77a;
+    --dead: #e08a8a; --fixed: #1f3a24; --fixed-text: #8fd69c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; }
+header { padding: 20px 24px 0; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 0 24px; }
+nav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; color: var(--muted); font: inherit; cursor: pointer; }
+nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+nav button.proj { margin-left: auto; font-size: 13px; }
+#subtabs { background: var(--accent-soft); border-bottom: 1px solid var(--line); } #subtabs button { padding: 7px 12px; font-size: 13px; }
+#subtabs[hidden] { display: none; }
+nav .count { font-size: 12px; opacity: .7; margin-left: 4px; }
+main { padding: 16px 24px 40px; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.filters input[type=search] { flex: 1 1 260px; }
+input, select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; }
+.filters select { max-width: 260px; }
+#dlg-fam { padding: 0 16px; } #dlg-fam .fam-link { margin: 8px 0; padding: 8px 10px; background: var(--accent-soft); border-radius: 6px; font-size: 13px; }
+#dlg-fam a { color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: none; margin-left: 10px; } #dlg-fam a:hover { text-decoration: underline; }
+.fam-ic { cursor: pointer; margin-left: 6px; font-size: 13px; opacity: .75; } .fam-ic:hover { opacity: 1; }
+.fs-btn { display: inline-block; margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 600; text-decoration: none; }
+.fs-btn:hover { text-decoration: underline; }
+label.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+.wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { position: sticky; top: 0; background: var(--panel); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--accent-soft); }
+.sk { color: var(--muted); font-size: 12px; }
+.unsure { background: var(--unsure); color: var(--unsure-text); border-radius: 3px; padding: 0 3px; }
+.dead { color: var(--dead); white-space: nowrap; }
+.fixed { background: var(--fixed); color: var(--fixed-text); border-radius: 3px; padding: 0 3px; }
+.act button { font: inherit; padding: 4px 9px; margin: 0 4px 4px 0; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+.act button.ok { border-color: var(--fixed-text); color: var(--fixed-text); }
+.act button.no { border-color: var(--dead); color: var(--dead); }
+.st-potvrdena { color: var(--fixed-text); } .st-zamietnuta { color: var(--dead); }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+a.rid { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
+.badge.nizka { border-color: var(--dead); color: var(--dead); }
+.badge.stredna { border-color: var(--unsure-text); color: var(--unsure-text); }
+.empty { padding: 30px; text-align: center; color: var(--muted); }
+.md { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 24px 20px; max-width: 1000px; }
+.md table { margin: 8px 0; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); width: min(1100px, 95vw); padding: 0; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.dlg-body { display: grid; grid-template-columns: minmax(260px, 1fr) 1.4fr; gap: 16px; padding: 16px; }
+.dlg-body dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.dlg-body dt { color: var(--muted); }
+.dlg-body dd { margin: 0; }
+.dlg-body img { width: 100%; border-radius: 6px; border: 1px solid var(--line); }
+@media (max-width: 760px) { .dlg-body { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } nav { padding: 0 16px; } }
+button.close { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.legend { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.pager { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; color: var(--muted); }
+.pager button { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; min-width: 34px; }
+.pager button:disabled { opacity: .4; cursor: default; }
+.pager button.cur { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+th.sortable { cursor: pointer; user-select: none; }
+.fam { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.fam-par { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding-bottom: 10px; border-bottom: 2px solid var(--accent-soft); position: relative; }
+.fam-par .x { color: var(--accent); font-weight: 600; }
+.fam-meta { flex-basis: 100%; }
+.fam-warn { flex-basis: 100%; font-size: 12px; color: var(--unsure-text); }
+.fam-kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; padding-top: 12px; position: relative; }
+.kid { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 6px; padding: 6px 9px; cursor: pointer; position: relative; background: var(--panel); height: 100%; }
+.kid.kid-f { border-top-color: #c0587e; } .kid.kid-m { border-top-color: #3d7cc9; } .kid.kid-dead { border-top-color: var(--dead); }
+.tree { --tl: color-mix(in srgb, var(--muted) 45%, transparent); }
+.t-gps, .t-couple { width: min(700px, 100%); margin: 0 auto; }
+.t-gps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.t-side { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.t-side:not(:empty)::after { content: ""; height: 12px; border-left: 2px solid var(--tl); }
+.t-gp { border: 1px dashed var(--tl); border-radius: 6px; padding: 4px 10px; font-size: 12px; text-align: center; cursor: pointer; max-width: 100%; }
+.t-gp:hover { background: var(--accent-soft); }
+.t-couple { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 12px; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 8px; padding: 8px 12px; background: var(--accent-soft); }
+.t-otec { text-align: right; } .t-x { align-self: center; color: var(--accent); font-size: 20px; }
+.t-meta { grid-column: 1 / -1; text-align: center; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
+.t-drop { width: 2px; height: 14px; background: var(--tl); margin: 0 auto; }
+.t-kids { display: flex; justify-content: safe center; overflow-x: auto; padding-bottom: 4px; }
+.t-kid { flex: 0 0 172px; position: relative; padding: 14px 4px 0; }
+.t-kid::before, .t-kid::after { content: ""; position: absolute; top: 0; width: 50%; height: 14px; border-top: 2px solid var(--tl); }
+.t-kid::before { right: 50%; } .t-kid::after { left: 50%; border-left: 2px solid var(--tl); }
+.t-kid:first-child::before, .t-kid:last-child::after { border-top-color: transparent; }
+.link-rod { color: var(--accent); cursor: pointer; font-size: 12px; } .link-rod:hover { text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.seg button { font: inherit; border: 0; background: var(--panel); color: var(--muted); padding: 7px 14px; cursor: pointer; }
+.seg button.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.zoom button { font: inherit; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; margin-left: 2px; }
+#mrod { max-width: 420px; }
+.map-wrap { position: relative; height: 74vh; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: grab; touch-action: none; }
+.map-wrap.drag { cursor: grabbing; }
+.map-wrap svg { width: 100%; height: 100%; display: block; user-select: none; }
+.m-grid { stroke: var(--line); } .m-sep { stroke: var(--muted); stroke-width: 1; opacity: .35; } .m-ax { fill: var(--muted); font-size: 11px; } .m-rod { fill: var(--accent); font-size: 13px; font-weight: 600; }
+.m-edge { fill: none; stroke: var(--accent); stroke-width: 1.6; opacity: .7; } .m-edge.umr { stroke-dasharray: 5 4; stroke: var(--muted); }
+.m-node rect { fill: var(--panel); stroke: var(--accent); stroke-width: 1.2; } .m-node { cursor: pointer; }
+.m-node:hover rect { fill: var(--accent-soft); } .m-node.hi rect { fill: var(--unsure); stroke-width: 2.5; }
+.m-n { fill: var(--text); font-size: 11.5px; font-weight: 600; } .m-s { fill: var(--muted); font-size: 10.5px; }
+.m-el { font-size: 10.5px; fill: var(--accent); paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; } .m-el.umr { fill: var(--muted); }
+.m-edge.zle { stroke: var(--dead); stroke-width: 2.2; opacity: .9; } .m-el.zle { fill: var(--dead); font-weight: 700; }
+.m-k { fill: var(--text); font-size: 10.5px; } .m-k.own { fill: var(--accent); font-weight: 700; } .m-k.dead { fill: var(--muted); } .m-kl { stroke: var(--line); }
+.lg-sob { border-bottom: 2px solid var(--accent); } .lg-umr { border-bottom: 2px dashed var(--muted); }
+.kid:hover { background: var(--accent-soft); }
+.kid .sex { color: var(--muted); }
+.link-sob, .link-fam, .link-umr { color: var(--accent); cursor: pointer; font-size: 12px; }
+.viz { --s-krsty: #2a78d6; --s-sobase: #1baf7a; --s-umrtia: #eb6834; --gap: var(--panel); }
+@media (prefers-color-scheme: dark) { .viz { --s-krsty: #3987e5; --s-sobase: #199e70; --s-umrtia: #d95926; } }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 4px; margin-bottom: 10px; position: relative; }
+.chart h3 { margin: 0 0 2px; font-size: 14px; } .chart .sk { font-weight: normal; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .ax { fill: var(--muted); font-size: 11px; } .chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .gapband { fill: var(--line); opacity: .45; } .chart .gapband.chyba { fill: url(#srafa); opacity: 1; } .chart .ann { fill: var(--text); font-size: 11px; }
+.chart .hit { fill: transparent; cursor: default; } .chart .hit:hover { fill: var(--text); opacity: .06; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-width: 280px; display: none; z-index: 5; }
+.ev { display: grid; grid-template-columns: 110px 1fr; gap: 4px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; }
+.ev .when { color: var(--muted); font-variant-numeric: tabular-nums; } .ev .src a { margin-right: 8px; }
+.cirk { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; white-space: nowrap; background: var(--line); color: var(--muted); }
+.cirk.ev { background: #e1ecfa; color: #1d5fae; } .cirk.kat { background: #f9e3e3; color: #a12a2a; }
+@media (prefers-color-scheme: dark) { .cirk.ev { background: #1d3350; color: #9cc3f2; } .cirk.kat { background: #4a2222; color: #f0a8a8; } }
+.kat { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-right: 6px; }
+.kat.epidemia, .kat.umrtnost { background: var(--unsure); color: var(--unsure-text); }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .cols2 { grid-template-columns: 1fr; } }
+.link-sob:hover, .link-fam:hover, .link-umr:hover { text-decoration: underline; }
+th.sortable:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Matriky Obišovce a Budimír</h1>
+  <p class="sub" id="sub"></p>
+</header>
+<nav id="tabs"></nav>
+<nav id="subtabs" hidden></nav>
+<main id="view"></main>
+
+<dialog id="dlg">
+  <div class="dlg-head"><strong id="dlg-title"></strong><button class="close" onclick="dlg.close()">Zavrieť</button></div>
+  <div id="dlg-fam"></div>
+  <div class="dlg-body"><dl id="dlg-fields"></dl><div id="dlg-scan"></div></div>
+</dialog>
+
+<script>
+const D = window.DATA || {};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const pad = i => String(i).padStart(4, "0");
+// pramene: každý film má vlastný priečinok pramene/<kod>/ so skenmi, mapou strán a priebehom
+const PRAMENE = Object.fromEntries((D.pramene || []).map(p => [p.kod, p]));
+const pramenOf = r => r?.pramen || "obisovce";
+const pramenNazov = k => PRAMENE[k]?.nazov || k;
+// v tabuľkách stačí farnosť (Budimír); konkrétny film je v detaile záznamu, v ID (B3-…) a v Mape knihy
+const farnostOf = r => PRAMENE[pramenOf(r)]?.farnost || pramenNazov(pramenOf(r));
+// VEREJNE = true vo verzii pre GitHub Pages (nastroje/publikuj.sh): skeny nie sú priložené, odkazuje sa na FamilySearch
+const VEREJNE = true;
+const fsUrl = (p, i) => { p = p || "obisovce"; const id = (D.fs_obrazky || {})[p]?.[+i], film = (D.pramene || []).find(x => x.kod === p)?.film;
+  return id ? `https://www.familysearch.org/ark:/61903/${id}` : film ? `https://www.familysearch.org/search/film/${film}?i=${+i}` : ""; };
+const skenUrl = (p, i) => VEREJNE ? fsUrl(p, i) : `pramene/${p || "obisovce"}/skeny/${pad(i)}.jpg`;
+const nahladUrl = (p, i) => `pramene/${p || "obisovce"}/nahlady/${pad(i)}.jpg`;
+const CIRKEV = { ev: "evanjelik", kat: "katolík", gkat: "gréckokatolík", ref: "reformovaný", zid: "židovský" };
+const matrika = r => `<span class="cirk ${esc(r.cirkev)}" title="${esc(CIRKEV[r.cirkev] || "")} matrika">${esc(CIRKEV[r.cirkev] || "?")}</span><br><span class="sk" title="${esc(pramenNazov(pramenOf(r)))}">${esc(farnostOf(r))}</span>`;
+
+// rozhodnutia o opravách sa držia v prehliadači, kým ich neexportuješ do data/opravy.csv
+const LS_KEY = "matriky-opravy";
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch { return {}; } };
+const saveLocal = v => { try { localStorage.setItem(LS_KEY, JSON.stringify(v)); } catch { alert("Prehliadač nedovolil uložiť rozhodnutie."); } };
+const OPRAVA_FIELDS = ["pole", "nova_hodnota", "stav"];
+const local = loadLocal();
+(D.opravy || []).forEach((o, n) => {
+  const key = `${n}|${o.id}`, l = local[key];
+  if (!l) return;
+  // keď už súbor obsahuje rovnaké rozhodnutie, lokálna kópia nie je potrebná
+  if (OPRAVA_FIELDS.every(k => (o[k] || "") === (l[k] || ""))) delete local[key];
+  else { Object.assign(o, l); o._lokalne = true; }
+});
+saveLocal(local);
+
+// potvrdené opravy sa aplikujú na zobrazené dáta, pôvodná hodnota ostáva v r._povodne
+const ALL_RECORDS = () => ["krsty", "sobase", "umrtia"].flatMap(k => D[k] || []);
+const byId = id => ALL_RECORDS().find(r => r.id === id);
+(D.opravy || []).forEach((o, n) => {
+  o._n = n;
+  const r = byId(o.id);
+  if (r && o.stav === "potvrdena" && o.pole && o.pole in r) {
+    r._povodne = r._povodne || {};
+    if (!(o.pole in r._povodne)) r._povodne[o.pole] = r[o.pole];
+    r[o.pole] = o.nova_hodnota;
+  }
+});
+
+// duplikát = poznámka odkazuje na skorší sken (originál môže spomínať svoj neskorší duplikát)
+// zoradenie a stránkovanie si prehliadač pamätá (len pohodlie, bez neho to funguje tiež)
+const PREF_KEY = "matriky-zobrazenie";
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch { return {}; } })();
+const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {} };
+// poradové číslo: "1 (=21)" → 21, "[4]" → 4, "12 (ceruzou 14)" → 12
+const porNum = p => { const s = String(p || ""); const m = s.match(/=\s*(\d+)/) || s.match(/\d+/); return m ? +(m[1] ?? m[0]) : 0; };
+const recCmp = (a, b) => (+a.rok || 0) - (+b.rok || 0) || porNum(a.por_cislo) - porNum(b.por_cislo) ||
+  String(a.krst || a.narodenie).localeCompare(String(b.krst || b.narodenie)) || a.id.localeCompare(b.id);
+const PAGE_SIZES = [25, 50, 100, 200, 0];
+
+const isDup = r => {
+  const re = /(?:duplic|duplik|same as|same page|same spread|second exposure|third exposure)\D{0,30}?(\d{3,4})/gi;
+  return [...(r.poznamka || "").matchAll(re)].some(m => +m[1] < +r.index);
+};
+
+const MENA = Object.fromEntries((D.slovnik_mena || []).flatMap(r => [[r.orig, r.sk], [r.latinsky, r.sk]].filter(([k]) => k)));
+const OBCE = Object.fromEntries((D.slovnik_obce || []).map(r => [r.orig, r.sk]));
+const skName = n => String(n || "").split(/\s+/).map(w => MENA[w.replace(/[^\p{L}]/gu, "")]).filter(Boolean).join(" ");
+const unsureSet = r => new Set(String(r.neiste_polia || "").split("|").filter(Boolean));
+
+function mark(text, field, r) {
+  const t = esc(text);
+  if (r._povodne && field in r._povodne) return `<span class="fixed" title="opravené, pôvodne: ${esc(r._povodne[field])}">${t || "—"}</span>`;
+  if (!t) return "";
+  return unsureSet(r).has(field) || t.includes("(?)") ? `<span class="unsure">${t}</span>` : t;
+}
+// preklad stavov, náboženstva, príčin smrti… podľa data/preklady.csv (rovnaký algoritmus ako nastroje/preklad.py); CSV ostávajú v origináli
+const SLOVO_RX = /[\p{L}\p{M}]+\.?/gu;
+// stĺpec pole: heslo platí len pre dané pole (napr. vek: „év“ = rok, nie „ev.“)
+const PREKLADY = new Map((D.preklady || []).map(p => [(p.pole || "") + "|" + (String(p.vyraz).match(SLOVO_RX) || []).map(norm).join(" "), p.preklad]).filter(([k]) => !k.endsWith("|")));
+const PREKLAD_POLE = k => /(^|_)stav$|nabozenstvo$|(^|_)vek$|^(pricina|farar|ohliadac)$/.test(k);
+const prekladPre = (pole, k) => PREKLADY.get(pole + "|" + k) ?? PREKLADY.get("|" + k);
+function preloz(text, field = "") {
+  const pole = /vek$/.test(field) ? "vek" : "";
+  text = String(text ?? "");
+  const raw = text;
+  const br = text.match(/\s\[([^\]]+)\]/);
+  if (br) return { sk: br[1], orig: text.replace(/\s*\[[^\]]*\]/, "").trim() || text, zmena: true };
+  text = text.replace(/(?<=\p{L})\[([^\]]*)\]/gu, "$1");  // doplnená skratka: telk[esnő] → telkesnő
+  const toks = [...text.matchAll(SLOVO_RX)];
+  let out = "", pos = 0, i = 0, zmena = false;
+  while (i < toks.length) {
+    let hit = null;
+    for (let n = Math.min(5, toks.length - i); n > 0 && !hit; n--) {
+      const ws = toks.slice(i, i + n).map(t => norm(t[0]));
+      const k1 = ws.join(" "), k2 = [...ws.slice(0, -1), ws[n - 1].replace(/\.$/, "")].join(" ");
+      const h = prekladPre(pole, k1) ?? prekladPre(pole, k2); if (h != null) hit = [n, h];
+    }
+    if (hit) { const t = toks[i], e = toks[i + hit[0] - 1]; out += text.slice(pos, t.index) + hit[1]; pos = e.index + e[0].length; i += hit[0]; zmena = true; }
+    else i++;
+  }
+  out += text.slice(pos);
+  return { sk: out, orig: raw, zmena: zmena && norm(out) !== norm(raw) };
+}
+// v tabuľke len slovensky (originál v bubline), v detaile slovensky + originál v zátvorke
+function markSk(text, field, r) {
+  if (!text || (r._povodne && field in r._povodne)) return mark(text, field, r);
+  const p = preloz(text, field);
+  if (!p.zmena) return mark(text, field, r);
+  const cls = unsureSet(r).has(field) || p.sk.includes("(?)") || p.orig.includes("(?)") ? ' class="unsure"' : "";
+  return `<span${cls} title="${esc(p.orig)}">${esc(p.sk)}</span>`;
+}
+function markSkDetail(text, field, r) {
+  const p = preloz(text, field);
+  if (!p.zmena) return mark(text, field, r);
+  return `${esc(p.sk)} <span class="sk">(${mark(p.orig, field, r)})</span>`;
+}
+function person(r, field) {
+  const sk = skName(r[field]);
+  return mark(r[field], field, r) + (sk ? ` <span class="sk">(${esc(sk)})</span>` : "");
+}
+const VARIANTY = (D.obce_varianty || []).map(v => [new RegExp(v.vzor), v.obec]);
+const zjednotObec = o => {
+  const t = norm(o); let best = null;
+  VARIANTY.forEach(([rx, ob], n) => { const m = t.match(rx); if (m && (!best || m.index < best[0])) best = [m.index, ob]; });
+  return best ? best[1] : o;
+};
+const obecName = o => OBCE[o] && !OBCE[o].startsWith("(") ? OBCE[o] : o || "neuvedená";
+function place(r) {
+  const o = r.obec_j ?? r.obec;
+  return esc(obecName(o)) + (r.obec_neiste ? " (?)" : "") + (r.obec ? ` <span class="sk">${esc(r.obec)}</span>` : "") +
+    (r.cislo_domu ? ` <span class="sk">č. ${mark(r.cislo_domu, "cislo_domu", r)}</span>` : "");
+}
+// ženích/nevesta: meno, vek a stav, bydlisko, rodičia
+function spouse(r, p) {
+  const bits = [r[p + "_vek"] && (/^[\d½¼¾ ]+$/.test(r[p + "_vek"]) ? `${mark(r[p + "_vek"], p + "_vek", r)} r.` : markSk(r[p + "_vek"], p + "_vek", r)), markSk(r[p + "_rodinny_stav"], p + "_rodinny_stav", r), markSk(r[p + "_stav"], p + "_stav", r)].filter(Boolean);
+  const byd = r[p + "_bydlisko"] ? esc(obecName(zjednotObec(r[p + "_bydlisko"]))) + (r[p + "_cislo_domu"] ? ` č. ${esc(r[p + "_cislo_domu"])}` : "") : "";
+  const rod = [person(r, p + "_otec"), person(r, p + "_matka")].filter(Boolean).join(" a ");
+  return `<strong>${person(r, p)}</strong>${bits.length ? `<br><span class="sk">${bits.join(", ")}</span>` : ""}${byd ? `<br><span class="sk">${byd}</span>` : ""}${rod ? `<br><span class="sk">rodičia: </span>${rod}` : ""}`;
+}
+const fmtDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d.slice(8).replace(/^0/, "") + ". " + d.slice(5, 7).replace(/^0/, "") + ". " + d.slice(0, 4) : esc(d);
+
+const RECORD_TABS = {
+  krsty: {
+    label: "Krsty",
+    cols: [
+      ["Rok / č.", r => `${esc(r.rok)} / ${esc(r.por_cislo)}`],
+      ["Matrika", matrika],
+      ["Narodenie", r => fmtDate(r.narodenie)],
+      ["Krst", r => fmtDate(r.krst)],
+      ["Dieťa", r => `<strong>${person(r, "dieta")}</strong> <span class="sk">${r.pohlavie === "F" ? "dcéra" : "syn"}</span>`],
+      ["Rodičia", r => `${person(r, "otec")}${r.otec_stav ? ` <span class="sk">${markSk(r.otec_stav, "otec_stav", r)}</span>` : ""}<br>${person(r, "matka")}`],
+      ["Obec", place],
+      ["Krstní rodičia", r => `${person(r, "krstny_otec")}<br>${person(r, "krstna_matka")}`],
+      ["Úmrtie", r => r.umrtie ? `<span class="dead">† ${fmtDate(r.umrtie)}</span>` : ""],
+      ["Istota", r => `<span class="badge ${esc(r.istota)}">${esc(r.istota)}</span>`],
+    ],
+  },
+  sobase: {
+    label: "Sobáše",
+    cols: [
+      ["Rok / č.", r => `${esc(r.rok)} / ${esc(r.por_cislo)}`],
+      ["Matrika", matrika],
+      ["Sobáš", r => fmtDate(r.datum_sobasu)],
+      ["Ženích", r => spouse(r, "zenich")],
+      ["Nevesta", r => spouse(r, "nevesta")],
+      ["Svedkovia", r => mark(r.svedkovia, "svedkovia", r)],
+      ["Farár", r => markSk(r.farar, "farar", r)],
+      ["Istota", r => `<span class="badge ${esc(r.istota)}">${esc(r.istota)}</span>`],
+    ],
+  },
+  umrtia: {
+    label: "Úmrtia",
+    cols: [
+      ["Rok / č.", r => `${esc(r.rok)} / ${esc(r.por_cislo)}`],
+      ["Matrika", matrika],
+      ["Úmrtie", r => `<span class="dead">† ${fmtDate(r.umrtie)}</span>${r.pohreb ? `<br><span class="sk">pohreb ${fmtDate(r.pohreb)}</span>` : ""}`],
+      ["Zosnulý", r => `<strong>${person(r, "meno")}</strong>${r.stav ? `<br><span class="sk">${markSk(r.stav, "stav", r)}</span>` : ""}${r.manzel ? `<br><span class="sk">manžel/ka: </span>${person(r, "manzel")}` : ""}`],
+      ["Vek", r => markSk(r.vek, "vek", r)],
+      ["Rodičia", r => [person(r, "otec"), person(r, "matka")].filter(Boolean).join("<br>")],
+      ["Obec", place],
+      ["Príčina", r => markSk(r.pricina, "pricina", r)],
+      ["Krst", r => (r.krst_ids || []).map(id => `<span class="sk">${esc(id)}</span>`).join(r.krst_ids.length > 1 ? " alebo " : "")],
+      ["Istota", r => `<span class="badge ${esc(r.istota)}">${esc(r.istota)}</span>`],
+    ],
+  },
+};
+
+const LABELS = {
+  id: "ID", pramen: "Prameň", cirkev: "Matrika (cirkev)", index: "Sken", por_cislo: "Poradové číslo", rok: "Rok", narodenie: "Narodenie", krst: "Krst",
+  obec: "Obec", cislo_domu: "Číslo domu", otec: "Otec", otec_stav: "Stav otca", matka: "Matka",
+  dieta: "Dieťa", pohlavie: "Pohlavie", krstny_otec: "Krstný otec", krstny_otec_stav: "– stav",
+  krstna_matka: "Krstná matka", krstna_matka_stav: "– stav", farar: "Farár", umrtie: "Úmrtie",
+  umrtie_poznamka: "Pozn. k úmrtiu", okrajove_poznamky: "Okrajové poznámky", neiste_polia: "Neisté polia",
+  istota: "Istota prepisu", dalsie_udaje: "Ďalšie údaje", suvisiaci_zaznam: "Súvisiaci záznam",
+  pohreb: "Pohreb", meno: "Meno zosnulého", stav: "Stav / zamestnanie", nabozenstvo: "Náboženstvo", vek: "Vek",
+  rodinny_stav: "Rodinný stav", manzel: "Manžel/ka", narodisko: "Rodisko", pricina: "Príčina smrti",
+  miesto_pohrebu: "Miesto pohrebu", ohliadac: "Ohliadač mŕtvol", krst_ids: "Krst (spárovaný)",
+  datum_sobasu: "Dátum sobáša", svedkovia: "Svedkovia", ohlasky: "Ohlášky",
+  ...Object.fromEntries(["zenich", "nevesta"].flatMap(p => [[p, p === "zenich" ? "Ženích" : "Nevesta"],
+    [p + "_stav", "– stav / zamestnanie"], [p + "_nabozenstvo", "– náboženstvo"], [p + "_vek", "– vek"],
+    [p + "_rodinny_stav", "– rodinný stav"], [p + "_narodisko", "– narodisko"], [p + "_bydlisko", "– bydlisko"],
+    [p + "_cislo_domu", "– číslo domu"], [p + "_otec", "– otec"], [p + "_matka", "– matka"]])),
+};
+
+const TABS = [
+  ...Object.entries(RECORD_TABS).map(([key, t]) => ({ key, label: t.label, count: (D[key] || []).length, render: () => renderRecords(key) })),
+  { key: "rodiny", label: "Rodiny", count: (D.rodiny || []).length, render: renderRodiny },
+  { key: "udalosti", label: "Udalosti", render: renderUdalosti },
+  { key: "strany", label: "Mapa knihy", count: (D.strany || []).length, render: renderStrany },
+  { key: "slovnik", label: "Slovník", render: renderSlovnik },
+  // technické karty: v sekcii „O projekte“ úplne vpravo, s vlastným druhým riadkom kariet
+  { key: "kniha", label: "O knihe", proj: true, render: renderKniha },
+  { key: "priebeh", label: "Priebeh prepisu", proj: true, count: (D.progress || []).filter(r => r.stav === "hotovo").length, render: renderPriebeh },
+  { key: "opravy", label: "Opravy", proj: true, count: (D.opravy || []).filter(o => o.stav === "navrh").length, render: renderOpravy },
+];
+
+let current = location.hash.slice(1) || "krsty";
+const view = document.getElementById("view");
+
+function renderNav() {
+  const btn = t => `<button class="${t.key === current ? "active" : ""}" data-k="${t.key}">${t.label}${t.count != null ? `<span class="count">${t.count}</span>` : ""}</button>`;
+  const cur = TABS.find(t => t.key === current), vProj = !!cur?.proj;
+  if (vProj && prefs.projTab !== current) { prefs.projTab = current; savePrefs(); }
+  const projKey = TABS.some(t => t.proj && t.key === prefs.projTab) ? prefs.projTab : "kniha";
+  document.getElementById("tabs").innerHTML = TABS.filter(t => !t.proj).map(btn).join("") +
+    `<button class="proj${vProj ? " active" : ""}" data-k="${projKey}" title="O knihe, priebeh prepisu a návrhy opráv">ⓘ O projekte</button>`;
+  const sub = document.getElementById("subtabs");
+  sub.hidden = !vProj;
+  sub.innerHTML = vProj ? TABS.filter(t => t.proj).map(btn).join("") : "";
+  document.querySelectorAll("#tabs button,#subtabs button").forEach(b => b.onclick = () => { current = b.dataset.k; location.hash = current; show(); });
+}
+function show() {
+  renderNav();
+  const t = TABS.find(t => t.key === current) || TABS[0];
+  const html = t.render();
+  if (typeof html === "string") view.innerHTML = html;
+}
+
+// filter matríc: "p:<farnosť>", "c:<cirkev>", "pc:<farnosť>|<cirkev>"
+function matrikyOpts(rows) {
+  const n = {};
+  rows.forEach(r => { const p = farnostOf(r), c = r.cirkev || "";
+    ["p:" + p, "c:" + c, "pc:" + p + "|" + c].forEach(k => n[k] = (n[k] || 0) + 1); });
+  const lab = k => { const [t, v] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)];
+    if (t === "p") return v + " – všetky";
+    if (t === "c") return "všetci: " + (CIRKEV[v] || "?");
+    const [p, c] = v.split("|"); return `${p} – ${CIRKEV[c] || "?"}`; };
+  const keys = Object.keys(n).sort((a, b) => a.localeCompare(b));
+  return [...keys.filter(k => k.startsWith("c:")), ...keys.filter(k => k.startsWith("p:")).flatMap(k => [k, ...keys.filter(x => x.startsWith("pc:" + k.slice(2) + "|"))])]
+    .map(k => `<option value="${esc(k)}">${esc(lab(k))} (${n[k]})</option>`).join("");
+}
+const matrikaOk = (r, f) => !f || (f.startsWith("p:") ? farnostOf(r) === f.slice(2) : f.startsWith("c:") ? (r.cirkev || "") === f.slice(2) : `${farnostOf(r)}|${r.cirkev || ""}` === f.slice(3));
+
+// kde hľadať: polia s menami podľa typu záznamu (prázdne = celý záznam ako doteraz)
+const SCOPES = {
+  krsty: [["osoba", "dieťa a rodičia", ["dieta", "otec", "matka"]], ["dieta", "len krstné meno dieťaťa", ["dieta"]], ["rodicia", "len rodičia", ["otec", "matka"]], ["krstni", "len krstní rodičia", ["krstny_otec", "krstna_matka"]]],
+  sobase: [["osoba", "ženích a nevesta", ["zenich", "nevesta"]], ["rodicia", "rodičia snúbencov", ["zenich_otec", "zenich_matka", "nevesta_otec", "nevesta_matka"]], ["svedkovia", "len svedkovia", ["svedkovia"]]],
+  umrtia: [["osoba", "len zomrelý", ["meno"]], ["rodina", "manžel a rodičia", ["manzel", "otec", "matka"]]],
+};
+const MENNE_POLIA = { krsty: ["dieta", "otec", "matka", "krstny_otec", "krstna_matka"], sobase: ["zenich", "nevesta", "zenich_otec", "zenich_matka", "nevesta_otec", "nevesta_matka", "svedkovia"], umrtia: ["meno", "manzel", "otec", "matka"] };
+const fieldsHay = (r, fs) => " " + norm(fs.map(f => (r[f] || "") + " " + skName(r[f])).join(" ")).split(/[^a-z0-9]+/).filter(Boolean).join(" ") + " ";
+
+function renderRecords(key) {
+  const rows = D[key] || [];
+  const cfg = RECORD_TABS[key];
+  if (!rows.length) return `<div class="empty">${cfg.label}: zatiaľ žiadne prepísané záznamy.</div>`;
+  const years = rows.map(r => +r.rok).filter(Boolean);
+  const obce = [...new Set(rows.map(r => r.obec_j ?? r.obec).filter(Boolean))].sort((a, b) => obecName(a).localeCompare(obecName(b), "sk"));
+  view.innerHTML = `
+    <div class="filters">
+      <input type="search" id="q" placeholder="Hľadať meno (maďarsky aj slovensky, bez diakritiky)…">
+      <select id="kde" title="V ktorých poliach hľadať"><option value="">v celom zázname</option><option value="mena">vo všetkých menách</option>${(SCOPES[key] || []).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select>
+      <label class="chk" title="Kovács nenájde Kovácsik; hľadá celé slová"><input type="checkbox" id="slovo"> celé slovo</label>
+      <select id="matr" title="Prameň a cirkev matriky"><option value="">Všetky matriky</option>${matrikyOpts(rows)}</select>
+      <select id="obec"><option value="">Všetky obce</option>${obce.map(o => `<option value="${esc(o)}">${esc(obecName(o))}</option>`).join("")}</select>
+      <input type="number" id="od" placeholder="od" value="${Math.min(...years)}" style="width:90px">
+      <input type="number" id="do" placeholder="do" value="${Math.max(...years)}" style="width:90px">
+      <label class="chk"><input type="checkbox" id="neiste"> len neisté</label>
+      <select id="sort" title="Zoradenie">
+        <option value="asc">Rok ↑ najstaršie</option><option value="desc">Rok ↓ najnovšie</option>
+      </select>
+      <select id="per" title="Záznamov na stranu">${PAGE_SIZES.map(n => `<option value="${n}">${n ? n + " na stranu" : "všetky"}</option>`).join("")}</select>
+    </div>
+    <div class="wrap"><table><thead><tr>${cfg.cols.map((c, j) => `<th${j ? "" : ` class="sortable" id="sorth" title="Kliknutím otočíš zoradenie"`}>${c[0]}</th>`).join("")}</tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="pager" id="pager"></div>
+    <p class="legend"><span class="unsure">žlté</span> = neisté čítanie · kliknutím na riadok zobrazíš detail a sken · <span id="n"></span></p>`;
+  const $ = id => document.getElementById(id);
+  $("sort").value = prefs.sort === "desc" ? "desc" : "asc";
+  $("per").value = PAGE_SIZES.includes(prefs.per) ? prefs.per : 50;
+  if ([...$("kde").options].some(o => o.value === prefs["kde_" + key])) $("kde").value = prefs["kde_" + key];
+  $("slovo").checked = !!prefs.slovo;
+  let page = 1;
+  const hayBy = {};
+  const hayFor = k => hayBy[k] ??= k === "mena" ? rows.map(r => fieldsHay(r, MENNE_POLIA[key] || []))
+    : rows.map(r => fieldsHay(r, (SCOPES[key] || []).find(s => s[0] === k)?.[2] || []));
+  const hayAll = rows.map(r => " " + norm(Object.values(r).join(" ") + " " + ["dieta", "otec", "matka", "krstny_otec", "krstna_matka", "zenich", "nevesta", "zenich_otec", "zenich_matka", "nevesta_otec", "nevesta_matka", "meno", "manzel"].map(f => skName(r[f])).join(" ") + " " + obecName(r.obec_j ?? r.obec) + " " + Object.keys(r).filter(PREKLAD_POLE).map(k => preloz(r[k], k).sk).join(" ")).split(/[^a-z0-9]+/).filter(Boolean).join(" ") + " ");
+  const update = () => {
+    const q = norm(document.getElementById("q").value).split(/[^a-z0-9]+/).filter(Boolean);
+    const kde = $("kde").value, slovo = $("slovo").checked;
+    const hay = kde ? hayFor(kde) : hayAll;
+    const hit = (i, w) => slovo ? hay[i].includes(" " + w + " ") : hay[i].includes(w);
+    const obec = document.getElementById("obec").value;
+    const od = +document.getElementById("od").value || -Infinity, dO = +document.getElementById("do").value || Infinity;
+    const neiste = document.getElementById("neiste").checked;
+    const matr = $("matr").value;
+    const shown = rows.map((r, i) => [r, i]).filter(([r, i]) => matrikaOk(r, matr) &&
+      q.every(w => hit(i, w)) && (!obec || (r.obec_j ?? r.obec) === obec) && +r.rok >= od && +r.rok <= dO &&
+      (!neiste || r.neiste_polia || r.istota !== "vysoka"));
+    const dir = $("sort").value === "desc" ? -1 : 1;
+    shown.sort(([a], [b]) => dir * recCmp(a, b));
+    const per = +$("per").value, pages = per ? Math.max(1, Math.ceil(shown.length / per)) : 1;
+    page = Math.min(Math.max(1, page), pages);
+    const from = per ? (page - 1) * per : 0, slice = per ? shown.slice(from, from + per) : shown;
+    $("sorth").textContent = cfg.cols[0][0] + (dir > 0 ? " ↑" : " ↓");
+    $("tb").innerHTML = slice.map(([r, i]) =>
+      `<tr data-i="${i}">${cfg.cols.map((c, j) => `<td>${c[1](r)}${j ? "" : famIcon(r)}</td>`).join("")}</tr>`).join("");
+    $("n").textContent = shown.length ? `${from + 1}–${from + slice.length} z ${shown.length} nájdených (spolu ${rows.length} záznamov)` : `0 z ${rows.length} záznamov`;
+    document.querySelectorAll("#tb tr").forEach(tr => tr.onclick = () => openDetail(rows[tr.dataset.i]));
+    document.querySelectorAll("#tb .fam-ic").forEach(el => el.onclick = e => { e.stopPropagation(); goRodina(el.dataset.fam, "karty"); });
+    renderPager(pages);
+  };
+  const renderPager = pages => renderPagerInto($("pager"), page, pages, p => { page = p; update(); });
+  view.querySelectorAll(".filters input,.filters select").forEach(el => el.oninput = () => {
+    if (el.id === "sort" || el.id === "per") { prefs.sort = $("sort").value; prefs.per = +$("per").value; savePrefs(); }
+    if (el.id === "kde" || el.id === "slovo") { prefs["kde_" + key] = $("kde").value; prefs.slovo = $("slovo").checked; savePrefs(); }
+    page = 1; update();
+  });
+  $("sorth").onclick = () => { $("sort").value = $("sort").value === "asc" ? "desc" : "asc"; $("sort").oninput(); };
+  update();
+}
+
+// čísla strán okolo aktuálnej + prvá a posledná, medzery ako „…“
+function renderPagerInto(el, page, pages, go) {
+  if (pages <= 1) { el.innerHTML = ""; return; }
+  const nums = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const btn = (n, label, dis) => `<button data-p="${n}"${dis ? " disabled" : ""}${n === page && !label ? ' class="cur"' : ""}>${label || n}</button>`;
+  let html = btn(page - 1, "‹ Predch.", page === 1), prev = 0;
+  nums.forEach(n => { if (n - prev > 1) html += "<span>…</span>"; html += btn(n); prev = n; });
+  html += btn(page + 1, "Ďalšia ›", page === pages) + `<span style="margin-left:8px">strana ${page} z ${pages}</span>`;
+  el.innerHTML = html;
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { go(+b.dataset.p); window.scrollTo({ top: 0 }); });
+}
+
+// záznam → rodiny, ku ktorým patrí (krst: rodina dieťaťa; sobáš: založená rodina a rodiny snúbencov; úmrtie: rodina narodenia a vlastná rodina)
+let _recFam = null, pendingRodina = null;
+function recFam(id) {
+  if (!_recFam) {
+    _recFam = {};
+    const kr = Object.fromEntries((D.krsty || []).map(r => [r.id, r]));
+    const add = (rid, f, rola) => (_recFam[rid] ||= []).some(x => x.f === f) || _recFam[rid].push({ f, rola });
+    (D.rodiny || []).forEach(f => {
+      f.deti.forEach(k => add(k, f, "rodina dieťaťa"));
+      (f.sobas || []).forEach(sid => add(sid, f, "rodina, ktorú týmto sobášom založili"));
+      Object.entries(f.deti_sobas || {}).forEach(([k, ids]) => ids.forEach(sid => add(sid, f, `rodičia – ${kr[k]?.pohlavie === "F" ? "nevesta" : "ženích"} ${kr[k]?.dieta || ""} *${kr[k]?.rok || "?"} sa narodil(a) v tejto rodine`)));
+      (f.umrtie_otca || []).forEach(u => add(u, f, "vlastná rodina zosnulého (otec)"));
+      (f.umrtie_matky || []).forEach(u => add(u, f, "vlastná rodina zosnulej (matka)"));
+      Object.values(f.deti_umrtie || {}).forEach(ids => ids.forEach(u => add(u, f, "rodina, v ktorej sa narodil(a)")));
+    });
+  }
+  return _recFam[id] || [];
+}
+function goRodina(fid, how) {
+  pendingRodina = { fid, how };
+  document.getElementById("dlg").close();
+  current = "rodiny"; location.hash = current; show(); window.scrollTo({ top: 0 });
+}
+const famIcon = r => recFam(r.id).length ? `<span class="fam-ic" data-fam="${esc(recFam(r.id)[0].f.id)}" title="Otvoriť rodokmeň rodiny">👪</span>` : "";
+
+function openDetail(r) {
+  document.getElementById("dlg-fam").innerHTML = recFam(r.id).map(({ f, rola }) =>
+    `<div class="fam-link">👪 <strong>${esc(f.otec || "?")} × ${esc(f.matka || "?")}</strong> <span class="sk">· ${esc(obecName(f.obec))} · ${f.deti.length} ${f.deti.length === 1 ? "dieťa" : f.deti.length < 5 ? "deti" : "detí"} · ${esc(rola)}</span>
+      <a data-fam="${esc(f.id)}" data-how="karty">rodokmeň rodiny →</a>${f.rod ? `<a data-fam="${esc(f.id)}" data-how="mapa">rod na mape (${f.rod_velkost} rodín) →</a>` : ""}</div>`).join("");
+  document.querySelectorAll("#dlg-fam a").forEach(a => a.onclick = () => goRodina(a.dataset.fam, a.dataset.how));
+  document.getElementById("dlg-title").textContent = `${r.zenich ? r.zenich + " × " + r.nevesta : r.meno ? "† " + r.meno : r.dieta || r.id} · ${r.rok} č. ${r.por_cislo}`;
+  document.getElementById("dlg-fields").innerHTML = Object.entries(r).filter(([k, v]) => v && v.length !== 0 && !k.startsWith("_") && !["obec_j", "obec_neiste"].includes(k)).map(([k, v]) => {
+    if (k === "cirkev") return `<dt>${LABELS[k]}</dt><dd>${esc(CIRKEV[v] || v)}</dd>`;
+    if (k === "pramen") return `<dt>${LABELS[k]}</dt><dd>${esc(pramenNazov(v))}</dd>`;
+    const sk = ["dieta", "otec", "matka", "krstny_otec", "krstna_matka", "zenich", "nevesta", "zenich_otec", "zenich_matka", "nevesta_otec", "nevesta_matka"].includes(k) ? skName(v) : k === "obec" ? obecName(r.obec_j ?? v) : "";
+    return `<dt>${LABELS[k] || k}</dt><dd>${PREKLAD_POLE(k) ? markSkDetail(v, k, r) : mark(v, k, r)}${sk ? ` <span class="sk">(${esc(sk)})</span>` : ""}</dd>`;
+  }).join("");
+  const i = pad(r.index), p = pramenOf(r);
+  document.getElementById("dlg-scan").innerHTML =
+    (VEREJNE ? "" : `<a href="${skenUrl(p, i)}" target="_blank" title="Otvoriť v plnom rozlíšení"><img src="${nahladUrl(p, i)}" alt="sken ${i}"></a><p class="sk">${esc(pramenNazov(p))} · sken ${i} · kliknutím otvoríš plné rozlíšenie</p>`) +
+    (fsUrl(p, i) ? `<a class="fs-btn" href="${fsUrl(p, i)}" target="_blank" rel="noopener">📜 Pôvodná strana matriky na FamilySearch →</a>
+      <p class="sk">${esc(pramenNazov(p))} · snímka ${+i} filmu ${esc((D.pramene || []).find(x => x.kod === (p || "obisovce"))?.film || "")}${VEREJNE ? " · na zobrazenie treba bezplatné prihlásenie na familysearch.org" : ""}</p>` : "");
+  document.getElementById("dlg").showModal();
+}
+
+// vek pri úmrtí z ISO dátumov narodenia (alebo krstu) a úmrtia
+function vek(r) {
+  const a = Date.parse(r.narodenie || r.krst), b = Date.parse(r.umrtie);
+  if (!a || !b || b < a) return "";
+  const d = Math.round((b - a) / 864e5);
+  if (d < 31) return d === 0 ? "v deň narodenia" : `${d} ${d === 1 ? "deň" : d < 5 ? "dni" : "dní"}`;
+  if (d < 730) return `${Math.floor(d / 30.44)} mes.`;
+  return `${Math.floor(d / 365.25)} r.`;
+}
+const isISO = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+
+function renderRodiny() {
+  const fams = D.rodiny || [];
+  if (!fams.length) return `<div class="empty">Zatiaľ žiadne rodiny – spusti build_data.py.</div>`;
+  const rec = Object.fromEntries((D.krsty || []).map(r => [r.id, r]));
+  const sob = Object.fromEntries((D.sobase || []).map(r => [r.id, r]));
+  const umr = Object.fromEntries((D.umrtia || []).map(r => [r.id, r]));
+  // dátum úmrtia dieťaťa: z poznámky † pri krste, inak zo spárovaného úmrtného záznamu
+  const deathOf = (f, d) => { const u = umr[((f.deti_umrtie || {})[d.id] || [])[0]]; return { datum: d.umrtie || u?.umrtie || "", u }; };
+  const famById = Object.fromEntries(fams.map(f => [f.id, f]));
+  // ten istý sobáš priradený viacerým deťom = neistá zhoda (napr. dve rodiny s variantom mena)
+  const claims = {};
+  fams.forEach(f => Object.values(f.deti_sobas || {}).flat().forEach(id => claims[id] = (claims[id] || 0) + 1));
+  let focus = null, mode = prefs.rodinyMode === "mapa" ? "mapa" : "karty", mapRod = null, mapHi = null;
+  const perObec = {};
+  fams.forEach(f => perObec[f.obec] = (perObec[f.obec] || 0) + 1);
+  const obce = Object.keys(perObec).sort((a, b) => perObec[b] - perObec[a]);
+  const rody = {};
+  fams.forEach(f => { if (f.rod) (rody[f.rod] = rody[f.rod] || []).push(f.id); });
+  const _fy = new Map();
+  const famYears = f => { let v = _fy.get(f); if (!v) { const r = f.deti.map(id => +rec[id]?.rok).filter(Boolean); _fy.set(f, v = [Math.min(...r), Math.max(...r)]); } return v; };
+  // rod pomenovaný podľa najstaršej rodiny (otec, inak matka)
+  const _rn = {};
+  const rodName = n => _rn[n] ??= rodName0(n);
+  const rodName0 = n => { const f = famById[[...rody[n]].sort((a, b) => famYears(famById[a])[0] - famYears(famById[b])[0])[0]]; return f.otec || f.matka || "?"; };
+  view.innerHTML = `
+    <div class="seg" id="fmode"><button data-m="karty">Rodokmene rodín</button><button data-m="mapa">Mapa rodov <span class="count">${Object.keys(rody).length}</span></button></div>
+    <div id="karty">
+      <div class="filters">
+        <select id="fobec"><option value="">Všetky obce</option>${obce.map(o => `<option value="${esc(o)}">${esc(obecName(o))} (${perObec[o]})</option>`).join("")}</select>
+        <input type="search" id="fq" placeholder="Hľadať rodiča alebo dieťa…">
+        <select id="fmin"><option value="1">všetky rodiny</option><option value="2" selected>2 a viac detí</option><option value="4">4 a viac detí</option></select>
+        <label class="chk"><input type="checkbox" id="fsob"> len so sobášom</label>
+        <label class="chk"><input type="checkbox" id="frod"> len prepojené (rod)</label>
+        <select id="fper">${[10, 25, 50, 0].map(n => `<option value="${n}"${n === 25 ? " selected" : ""}>${n ? n + " na stranu" : "všetky"}</option>`).join("")}</select>
+      </div>
+      <div class="note" id="fstat"></div>
+      <div id="fams"></div>
+      <div class="pager" id="fpager"></div>
+      <p class="legend">Rodina = rovnaký otec a matka v rovnakej obci (bez ohľadu na diakritiku). Rôzne písanie mien (Furin/Furia) zatiaľ rodinu rozdelí.
+        Nad rodičmi sú rodiny, z ktorých otec alebo matka pochádza (nájdené cez ich sobáš alebo úmrtný záznam). Kliknutím na dieťa otvoríš krstný záznam a sken.</p>
+    </div>
+    <div id="mapa" hidden>
+      <div class="filters">
+        <select id="mrod"></select>
+        <input type="search" id="mq" placeholder="Nájsť rodinu na mape (aspoň 3 písmená z mena rodiča alebo dieťaťa)…">
+        <label class="chk" title="V každej rodine vypíše všetky deti (rok krstu, meno, úmrtie); čiara k vlastnej rodine dieťaťa vychádza z jeho riadku"><input type="checkbox" id="mdeti"> všetky deti v rodinách</label>
+        <span class="zoom"><button id="mzin" title="Priblížiť">+</button><button id="mzout" title="Oddialiť">−</button><button id="mfit">Celé</button></span>
+      </div>
+      <div class="map-wrap" id="mwrap"><svg id="msvg"></svg><div class="tip" id="mtip"></div></div>
+      <p class="legend">Každý obdĺžnik je rodina (otec × matka) a stojí pri roku prvého pokrsteného dieťaťa. Čiara vedie od rodičov dolu k rodine,
+        ktorú neskôr založilo ich dieťa; na čiare je meno a rok krstu toho dieťaťa (syn je v novej rodine otcom, dcéra matkou).
+        Do jednej rodiny tak vedú najviac dve čiary – od rodičov otca a od rodičov matky. Jedno dieťa môže viesť do dvoch rodín, ak ovdovelo a znova sa oženilo/vydalo.
+        <span class="lg-sob">plná</span> = nájdené cez sobáš dieťaťa, <span class="lg-umr">prerušovaná</span> = cez úmrtný záznam, ktorý sme spárovali s krstom,
+        <span style="color:var(--dead);font-weight:600">červená</span> = rozpor: dieťa podľa spárovaného úmrtia zomrelo skôr, než mohlo založiť rodinu (chybné je prepojenie alebo úmrtie).
+        Pri hľadaní voľba „Všetko nájdené“ ukáže aj rodiny s týmto menom, ktoré zatiaľ nie sú s nikým prepojené.
+        Koliesko myši priblíži, ťahaním posunieš, kliknutím na rodinu otvoríš jej rodokmeň.</p>
+    </div>`;
+  const $ = id => document.getElementById(id);
+  try { const o = localStorage.getItem("matriky-rodiny-obec"); if (o !== null && (o === "" || perObec[o])) $("fobec").value = o; } catch {}
+  const hay = fams.map(f => norm([f.otec, f.matka, skName(f.otec), skName(f.matka), ...f.deti.map(id => rec[id]?.dieta + " " + skName(rec[id]?.dieta))].join(" ")));
+  const hayById = Object.fromEntries(fams.map((f, i) => [f.id, hay[i]]));
+  let page = 1;
+  const parentOf = {};
+  fams.forEach(p => Object.entries(p.deti_rodina || {}).forEach(([kid, ids]) => ids.forEach(id => (parentOf[id] = parentOf[id] || []).push([p, rec[kid]]))));
+
+  const pocet = n => `${n} ${n === 1 ? "dieťa" : n < 5 ? "deti" : "detí"}`;
+  const rozsah = ([a, b]) => isFinite(a) ? (a === b ? `${a}` : `${a}–${b}`) : "";
+  const parentDeath = (ids, k) => (ids || []).map(id => umr[id] ? `<div class="link-umr" data-umr="${esc(id)}" title="Úmrtný záznam – kliknutím otvoríš">† ${fmtDate(umr[id].umrtie) || esc(umr[id].rok)}${umr[id].vek ? `, ${esc(umr[id].vek)}` : ""}${umr[id].pricina ? ` · ${esc(umr[id].pricina.replace(/\s*\[.*$/, "").slice(0, 34))}` : ""}</div>` : "").join("");
+  const gpBox = (side, hits) => hits.map(([p, kid]) => `<div class="t-gp link-fam" data-fam="${esc(p.id)}" title="Rodina, z ktorej pochádza ${side} – kliknutím ju zobrazíš">
+      <div class="sk">${side === "otec" ? "rodičia otca" : "rodičia matky"}</div>
+      <div><strong>${esc(p.otec || "?")}</strong> × <strong>${esc(p.matka || "?")}</strong></div>
+      <div class="sk">${esc(obecName(p.obec))} · ${pocet(p.deti.length)}${kid ? ` · ${esc(kid.dieta)} *${esc(kid.rok)}` : ""}</div></div>`).join("");
+
+  const child = (f, d) => {
+    const sex = d.pohlavie === "F" ? "♀" : d.pohlavie === "M" ? "♂" : "";
+    const { datum, u } = deathOf(f, d);
+    const v = vek({ ...d, umrtie: datum });
+    const sobs = (f.deti_sobas || {})[d.id] || [], rods = (f.deti_rodina || {})[d.id] || [];
+    const sobHtml = sobs.map(id => { const m = sob[id]; if (!m) return "";
+      const partner = d.pohlavie === "F" ? m.zenich : m.nevesta;
+      return `<div class="link-sob" data-sob="${esc(id)}" title="${claims[id] > 1 ? "Neistá zhoda – sobáš pasuje na viac detí" : "Sobáš – kliknutím otvoríš záznam"}">⚭ ${fmtDate(m.datum_sobasu) || esc(m.rok)} × ${esc(partner)}${claims[id] > 1 ? " (?)" : ""}</div>`; }).join("");
+    const rodHtml = rods.map(id => { const c = famById[id]; const partner = d.pohlavie === "F" ? c.otec : c.matka;
+      return `<div class="link-fam" data-fam="${esc(id)}" title="Rodina tohto dieťaťa – kliknutím ju zobrazíš">↓ vlastná rodina${sobs.length ? "" : ` s ${esc(partner || "?")}`} · ${pocet(c.deti.length)}</div>`; }).join("");
+    return `<div class="t-kid"><div class="kid ${datum ? "kid-dead" : ""} ${d.pohlavie === "F" ? "kid-f" : "kid-m"}" data-id="${esc(d.id)}" title="${esc(d.id)}">
+      <div><span class="sex">${sex}</span> <strong>${mark(d.dieta, "dieta", d) || "?"}</strong>${skName(d.dieta) ? ` <span class="sk">(${esc(skName(d.dieta))})</span>` : ""}</div>
+      <div class="sk">* ${isISO(d.narodenie) ? fmtDate(d.narodenie) : fmtDate(d.krst) || esc(d.rok)}${d.cislo_domu && f.domy.length > 1 ? ` · č. ${esc(d.cislo_domu)}` : ""}</div>
+      ${datum ? `<div class="dead">† ${fmtDate(datum)}${v ? ` · ${v}` : ""}</div>` : ""}
+      ${u ? `<div class="link-umr sk" data-umr="${esc(u.id)}" title="Úmrtný záznam – kliknutím otvoríš">✝ ${u.pricina ? esc(u.pricina.replace(/\s*\[.*$/, "").slice(0, 40)) : "záznam o úmrtí"}</div>` : ""}
+      ${sobHtml}${rodHtml}
+    </div></div>`;
+  };
+
+  const card = f => {
+    const deti = f.deti.map(id => rec[id]).filter(Boolean);
+    const zomr = deti.filter(d => deathOf(f, d).datum);
+    const warn = [
+      f.domy.length > 1 ? `rôzne čísla domu (${f.domy.map(esc).join(", ")}) – rodina sa sťahovala, alebo ide o dva páry s rovnakým menom` : "",
+      f.ine_obce.length ? `rovnaký pár aj v obci ${f.ine_obce.map(o => esc(obecName(o))).join(", ")}` : "",
+    ].filter(Boolean);
+    const po = parentOf[f.id] || [];
+    const gpO = po.filter(([, k]) => k?.pohlavie !== "F"), gpM = po.filter(([, k]) => k?.pohlavie === "F");
+    const name = (n, k) => n ? `<strong>${esc(n)}</strong>${skName(n) ? `<div class="sk">${esc(skName(n))}</div>` : ""}` : `<span class="sk">${k} neuvedený${k === "matka" ? "" : ""}</span>`;
+    return `<div class="fam" data-fam="${esc(f.id)}"><div class="tree">
+      ${po.length ? `<div class="t-gps"><div class="t-side">${gpBox("otec", gpO)}</div><div class="t-side">${gpBox("matka", gpM)}</div></div>` : ""}
+      <div class="t-couple">
+        <div class="t-p t-otec"><div class="sk">otec</div>${name(f.otec, "otec")}${f.otec_stav ? `<div class="sk" title="${esc(f.otec_stav)}">${esc(preloz(f.otec_stav).sk)}</div>` : ""}${parentDeath(f.umrtie_otca)}</div>
+        <div class="t-x">⚭</div>
+        <div class="t-p"><div class="sk">matka</div>${name(f.matka, "matka")}${parentDeath(f.umrtie_matky)}</div>
+        <div class="t-meta sk">${esc(obecName(f.obec))}${f.domy.length === 1 ? ` č. ${esc(f.domy[0])}` : ""} · ${pocet(deti.length)}${zomr.length ? `, <span class="dead">† ${zomr.length}</span>` : ""} · ${rozsah(famYears(f))}
+          ${(f.sobas || []).map(id => sob[id] ? `<div class="link-sob" data-sob="${esc(id)}">⚭ sobáš ${fmtDate(sob[id].datum_sobasu) || esc(sob[id].rok)}${sob[id].zenich_vek || sob[id].nevesta_vek ? ` · vek ${esc(sob[id].zenich_vek || "?")} a ${esc(sob[id].nevesta_vek || "?")}` : ""}</div>` : "").join("")}
+          ${f.rod ? `<div class="link-rod" data-rod="${f.rod}" data-fam="${esc(f.id)}">🌳 rod ${esc(rodName(f.rod))} · ${f.rod_velkost} prepojených rodín – ukázať na mape</div>` : ""}
+          ${warn.map(w => `<div class="fam-warn">⚠ ${w}</div>`).join("")}
+        </div>
+      </div>
+      ${deti.length ? `<div class="t-drop"></div><div class="t-kids">${deti.map(d => child(f, d)).join("")}</div>` : ""}
+    </div></div>`;
+  };
+
+  const update = () => {
+    const obec = $("fobec").value, min = +$("fmin").value, per = +$("fper").value;
+    const q = norm($("fq").value).split(/\s+/).filter(Boolean);
+    const sobOnly = $("fsob").checked, rodOnly = $("frod").checked;
+    const shown = focus ? focus.map(id => famById[id]) : fams.filter((f, i) => (!obec || f.obec === obec) && f.deti.length >= min && q.every(w => hay[i].includes(w)) &&
+      (!sobOnly || f.sobas.length || Object.keys(f.deti_sobas).length) && (!rodOnly || f.rod));
+    const deti = shown.flatMap(f => f.deti.map(id => rec[id]).filter(Boolean));
+    const umrMap = Object.fromEntries(shown.flatMap(f => f.deti.map(id => [id, deathOf(f, rec[id] || {}).datum])));
+    const doRoka = deti.filter(d => { const a = Date.parse(d.narodenie || d.krst), b = Date.parse(umrMap[d.id]); return a && b && b - a < 365.25 * 864e5; }).length;
+    $("fstat").innerHTML = `<strong>${shown.length}</strong> rodín · ${deti.length} detí · zomrelo do 1 roka: <strong>${doRoka}</strong>${deti.length ? ` (${Math.round(100 * doRoka / deti.length)} %)` : ""} · s krížikom spolu ${shown.reduce((n, f) => n + f.deti.filter(id => rec[id] && deathOf(f, rec[id]).datum).length, 0)}`;
+    const pages = per ? Math.max(1, Math.ceil(shown.length / per)) : 1;
+    page = Math.min(Math.max(1, page), pages);
+    const slice = per ? shown.slice((page - 1) * per, page * per) : shown;
+    $("fams").innerHTML = (focus ? `<div class="note">Zobrazená vybraná rodina · <a class="rid" id="unfocus">späť na všetky rodiny</a></div>` : "") +
+      (slice.map(card).join("") || `<div class="empty">Žiadna rodina nezodpovedá filtru.</div>`);
+    $("fams").querySelectorAll(".kid").forEach(k => k.onclick = () => openDetail(rec[k.dataset.id]));
+    $("fams").querySelectorAll(".link-umr").forEach(el => el.onclick = e => { e.stopPropagation(); openDetail(umr[el.dataset.umr]); });
+    $("fams").querySelectorAll(".link-sob").forEach(el => el.onclick = e => { e.stopPropagation(); openDetail(sob[el.dataset.sob]); });
+    $("fams").querySelectorAll(".link-fam").forEach(el => el.onclick = e => {
+      e.stopPropagation();
+      // prepojenie rodičia ↔ dieťa: ukáž obe rodiny pod sebou (staršia hore)
+      const here = el.closest(".fam").dataset.fam;
+      focus = [...new Set([here, el.dataset.fam])].sort((a, b) => famYears(famById[a])[0] - famYears(famById[b])[0]);
+      page = 1; update(); window.scrollTo({ top: 0 });
+    });
+    $("fams").querySelectorAll(".link-rod").forEach(el => el.onclick = e => { e.stopPropagation(); mapRod = +el.dataset.rod; mapHi = new Set([el.dataset.fam]); setMode("mapa"); });
+    const uf = $("unfocus"); if (uf) uf.onclick = () => { focus = null; update(); };
+    renderPagerInto($("fpager"), page, pages, p => { page = p; update(); });
+  };
+  view.querySelectorAll("#karty .filters input,#karty .filters select").forEach(el => el.oninput = () => {
+    if (el.id === "fobec") try { localStorage.setItem("matriky-rodiny-obec", el.value); } catch {}
+    focus = null; page = 1; update();
+  });
+  const openFamily = id => { focus = [id, ...(parentOf[id] || []).map(([p]) => p.id)].filter((x, i, a) => a.indexOf(x) === i)
+    .sort((a, b) => famYears(famById[a])[0] - famYears(famById[b])[0]); page = 1; setMode("karty"); window.scrollTo({ top: 0 }); };
+
+  // ---------- mapa rodov: rodiny na časovej osi (rok prvého dieťaťa), čiary rodičia → rodina dieťaťa ----------
+  const NW = 196, NH = 50, COL = 212, YPX = 7, TOP = 34, MAXW = 4600;
+  const rodIds = Object.keys(rody).map(Number).sort((a, b) => rody[b].length - rody[a].length);
+  const firstYear = id => famYears(famById[id])[0];
+  function layoutRod(ids) {
+    const set = new Set(ids), kidsOf = {}, parents = {}, edges = [];
+    ids.forEach(id => Object.entries(famById[id].deti_rodina || {}).forEach(([kid, cs]) => cs.forEach(c => {
+      if (!set.has(c)) return;
+      (kidsOf[id] = kidsOf[id] || []).push(c); (parents[c] = parents[c] || []).push(id);
+      edges.push({ p: id, c, kid, umr: (famById[id].deti_rodina_zdroj || {})[kid + ">" + c] });
+    })));
+    // stromové rozloženie: listy idú za sebou, rodičia nad stredom svojich detí; rodina s dvomi rodičovskými rodinami ostane pod prvou
+    const x = {}, seen = new Set(); let leaf = 0;
+    const place = id => {
+      const ch = [...new Set(kidsOf[id] || [])].filter(c => !seen.has(c)).sort((a, b) => firstYear(a) - firstYear(b));
+      ch.forEach(c => seen.add(c));
+      if (!ch.length) { x[id] = leaf++; return; }
+      ch.forEach(place);
+      x[id] = (x[ch[0]] + x[ch[ch.length - 1]]) / 2;
+    };
+    [...ids.filter(id => !parents[id]).sort((a, b) => firstYear(a) - firstYear(b)), ...ids].forEach(id => { if (!seen.has(id)) { seen.add(id); place(id); } });
+    return { x, edges, cols: leaf };
+  }
+  const short = (s, n) => (s = String(s || "?")).length > n ? s.slice(0, n - 1) + "…" : s;
+  let vb = null, found = null;
+  const KH = 13;
+  const kidsOf = id => famById[id].deti.slice().sort((a, b) => (+rec[a]?.rok || 0) - (+rec[b]?.rok || 0) || a.localeCompare(b));
+  function drawMap() {
+    const sel = $("mrod").value, full = $("mdeti").checked;
+    const grp = n => ({ name: "rod " + rodName(n), ids: rody[n] });
+    const groups = sel === "vsetky" ? rodIds.map(grp)
+      : sel === "najdene" ? [...found.rods.map(grp), ...(found.singles.length ? [{ name: "rodiny bez prepojenia", ids: found.singles }] : [])]
+      : [grp(+sel)];
+    const nodeH = id => full ? NH + 8 + famById[id].deti.length * KH : NH;
+    // rody vedľa seba v riadkoch, každý riadok má vlastnú časovú os (len roky, ktoré v ňom sú)
+    let cx = 70, row = 0; const parts = [];
+    groups.forEach(g => {
+      const L = layoutRod(g.ids), w = Math.max(1, L.cols) * COL;
+      if (cx + w > MAXW && cx > 70) { cx = 70; row++; }
+      parts.push({ g, L, ox: cx, row, w }); cx += w + 40;
+    });
+    // pri vypísaných deťoch sú rodiny vyššie: roztiahni časovú os, aby sa rodiny v jednom stĺpci neprekrývali
+    let ypx = YPX;
+    if (full) parts.forEach(({ g, L }) => g.ids.forEach(a => g.ids.forEach(b => {
+      const d = firstYear(b) - firstYear(a);
+      if (d > 0 && Math.abs(L.x[a] - L.x[b]) < 1) ypx = Math.max(ypx, (nodeH(a) + 16) / d);
+    })));
+    ypx = Math.min(ypx, 40);
+    const rows = [...Array(row + 1)].map((_, r) => { const ids = parts.filter(p => p.row === r).flatMap(p => p.g.ids), ys = ids.map(firstYear);
+      const od = Math.floor(Math.min(...ys) / 10) * 10;
+      return { od, do: Math.max(...ys), dno: Math.max(...ids.map(id => (firstYear(id) - od) * ypx + nodeH(id))) }; });
+    let acc = 0;
+    rows.forEach(r => { r.top = acc; acc += TOP + r.dno + 40; });
+    parts.forEach(p => p.oy = rows[p.row].top);
+    const W = Math.max(...parts.map(p => p.ox + p.w)) + 20, H = acc;
+    let s = "";
+    rows.forEach((r, i) => {
+      if (i) s += `<line class="m-sep" x1="0" x2="${W}" y1="${r.top - 20}" y2="${r.top - 20}"/>`;
+      for (let y = r.od; y <= r.do + 5; y += 10)
+        s += `<line class="m-grid" x1="0" x2="${W}" y1="${r.top + TOP + (y - r.od) * ypx}" y2="${r.top + TOP + (y - r.od) * ypx}"/><text class="m-ax" x="6" y="${r.top + TOP + (y - r.od) * ypx + 4}">${y}</text>`;
+    });
+    const yy = (p, y) => TOP + (y - rows[p.row].od) * ypx;
+    const pos = {};
+    parts.forEach(p => { const { g, L, ox, oy, w } = p;
+      s += `<text class="m-rod" x="${ox}" y="${oy + 16}">${esc(short(g.name, Math.max(18, w / 8)))} · ${g.ids.length}</text>`;
+      g.ids.forEach(id => pos[id] = [ox + L.x[id] * COL, oy + yy(p, firstYear(id))]);
+    });
+    const vlastna = new Set();
+    let labels = "";
+    parts.forEach(({ L }) => L.edges.forEach(e => {
+      const [px, py] = pos[e.p], [qx, qy] = pos[e.c], b = [qx + NW / 2, qy];
+      const k = rec[e.kid], i = kidsOf(e.p).indexOf(e.kid);
+      vlastna.add(e.kid);
+      // dieťa podľa úmrtia zomrelo skôr, než mohlo založiť rodinu → jedno z dvoch prepojení je chybné
+      const smrt = +String(deathOf(famById[e.p], k || {}).datum).slice(0, 4), zle = smrt && smrt < firstYear(e.c) - 1;
+      const cls = `${e.umr ? "umr" : ""}${zle ? " zle" : ""}`;
+      const tip = `<title>${esc(k?.dieta || "?")} *${esc(k?.rok || "?")} (dieťa rodiny ${esc(famById[e.p].otec || "?")} × ${esc(famById[e.p].matka || "?")}) založil(a) rodinu ${esc(famById[e.c].otec || "?")} × ${esc(famById[e.c].matka || "?")} – ${e.umr ? "prepojené cez úmrtný záznam" : "prepojené cez sobáš"}${zle ? ` – ROZPOR: podľa úmrtia zomrel(a) ${smrt}, prepojenie alebo úmrtie je chybné` : ""}</title>`;
+      if (full && i >= 0) {
+        // z riadku dieťaťa po pravej strane rodiny
+        // z tej strany rodiny, na ktorej leží rodina dieťaťa
+        const vl = b[0] < px + NW / 2, d = vl ? -1 : 1, a = [vl ? px : px + NW, py + NH + 4 + i * KH + KH / 2];
+        s += `<path class="m-edge ${cls}" d="M${a[0]},${a[1]} h${10 * d} C${a[0] + 40 * d},${a[1]} ${b[0]},${b[1] - 40} ${b[0]},${b[1]}">${tip}</path>`;
+      } else {
+        const a = [px + NW / 2, py + NH], m = (a[1] + b[1]) / 2;
+        s += `<path class="m-edge ${cls}" d="M${a[0]},${a[1]} C${a[0]},${m} ${b[0]},${m} ${b[0]},${b[1]}">${tip}</path>`;
+        labels += `<text class="m-el ${cls}" x="${(a[0] + b[0]) / 2}" y="${m + 4}" text-anchor="middle">${esc(short(k?.dieta || "?", 22))} *${esc(k?.rok || "?")}${tip}</text>`;
+      }
+    }));
+    parts.forEach(({ g }) => g.ids.forEach(id => {
+      const f = famById[id], [x, y] = pos[id], h = nodeH(id);
+      const deti = full ? `<line class="m-kl" x1="6" x2="${NW - 6}" y1="${NH}" y2="${NH}"/>` + kidsOf(id).map((kid, i) => {
+        const k = rec[kid] || {}, smrt = deathOf(f, k).datum, own = vlastna.has(kid);
+        return `<text x="8" y="${NH + 4 + i * KH + 10}" class="m-k${own ? " own" : ""}${smrt && !own ? " dead" : ""}">${esc(k.rok || "?")} ${esc(short(k.dieta || "?", 22))}${smrt ? " † " + esc(String(smrt).slice(0, 4)) : ""}${own ? " →" : ""}</text>`;
+      }).join("") : "";
+      s += `<g class="m-node${mapHi && mapHi.has(id) ? " hi" : ""}" data-fam="${esc(id)}" transform="translate(${x},${y})">
+        <rect width="${NW}" height="${h}" rx="6"/>
+        <text x="8" y="16" class="m-n">${esc(short(f.otec || "otec neuvedený", 30))}</text>
+        <text x="8" y="30" class="m-n">× ${esc(short(f.matka || "matka neuvedená", 28))}</text>
+        <text x="8" y="44" class="m-s">${esc(short(obecName(f.obec), 14))} · ${rozsah(famYears(f))} · ${pocet(f.deti.length)}</text>${deti}</g>`;
+    }));
+    s += labels;
+    const svg = $("msvg");
+    svg.innerHTML = s;
+    svg.dataset.w = W; svg.dataset.h = H;
+    // pri jednom rode zobraz celý, pri všetkých začni zhora na čitateľnej mierke
+    const wrap = $("mwrap");
+    wrap.style.height = sel === "vsetky" ? "" : Math.round(Math.max(320, Math.min(innerHeight * 0.74, wrap.clientWidth * H / W + 20))) + "px";
+    const ar = wrap.clientHeight / wrap.clientWidth;
+    const hiPos = mapHi && [...mapHi].map(id => pos[id]).find(Boolean);
+    if (hiPos && sel === "vsetky") { const w = 1800; vb = { x: hiPos[0] - w / 2, y: hiPos[1] - w * ar / 2, w, h: w * ar }; }
+    else if (sel === "vsetky") { const w = Math.min(W, 2600); vb = { x: 0, y: 0, w, h: w * ar }; applyVb(); } else fit(W, H);
+    svg.querySelectorAll(".m-node").forEach(g => {
+      g.onclick = () => { if (!dragged) openFamily(g.dataset.fam); };
+      g.onmousemove = e => { const f = famById[g.dataset.fam], tip = $("mtip"), r = wrap.getBoundingClientRect();
+        tip.innerHTML = `<strong>${esc(f.otec || "?")} × ${esc(f.matka || "?")}</strong><br>${esc(obecName(f.obec))} · ${rozsah(famYears(f))}<br>${f.deti.map(i => esc(rec[i]?.dieta || "?")).join(", ")}`;
+        tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 14) + "px"; };
+      g.onmouseleave = () => $("mtip").style.display = "none";
+    });
+  }
+  const applyVb = () => $("msvg").setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  function fit(w, h) {
+    const wrap = $("mwrap"), ar = wrap.clientHeight / wrap.clientWidth;
+    vb = w * ar >= h ? { x: 0, y: 0, w, h: w * ar } : { x: 0, y: 0, w: h / ar, h };
+    applyVb();
+  }
+  const zoom = (k, cx, cy) => { cx ??= vb.x + vb.w / 2; cy ??= vb.y + vb.h / 2;
+    vb = { x: cx - (cx - vb.x) * k, y: cy - (cy - vb.y) * k, w: vb.w * k, h: vb.h * k }; applyVb(); };
+  let drag = null, dragged = false;
+  const wrapEl = $("mwrap");
+  wrapEl.onwheel = e => { e.preventDefault(); const r = wrapEl.getBoundingClientRect();
+    zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, vb.x + (e.clientX - r.left) / r.width * vb.w, vb.y + (e.clientY - r.top) / r.height * vb.h); };
+  wrapEl.onpointerdown = e => { drag = [e.clientX, e.clientY, vb.x, vb.y]; dragged = false; };
+  wrapEl.onpointermove = e => { if (!drag) return; const r = wrapEl.getBoundingClientRect(), dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+    if (Math.abs(dx) + Math.abs(dy) > 4) { dragged = true; wrapEl.classList.add("drag"); }
+    if (dragged) { vb.x = drag[2] - dx / r.width * vb.w; vb.y = drag[3] - dy / r.height * vb.h; applyVb(); } };
+  wrapEl.onpointerup = wrapEl.onpointerleave = () => { drag = null; wrapEl.classList.remove("drag"); };
+  $("mzin").onclick = () => zoom(1 / 1.4); $("mzout").onclick = () => zoom(1.4);
+  $("mfit").onclick = () => { const svg = $("msvg"); fit(+svg.dataset.w, +svg.dataset.h); };
+  const fillRody = () => {
+    const raw = norm($("mq").value).trim();
+    const q = raw.length >= 3 ? raw.split(/\s+/).filter(Boolean) : [];
+    const match = q.length ? new Set(fams.filter(f => q.every(w => hayById[f.id].includes(w))).map(f => f.id)) : null;
+    const ok = match ? rodIds.filter(n => rody[n].some(id => match.has(id))) : rodIds;
+    // rodiny so zhodou, ktoré nie sú v žiadnom rode (max. 300, aby mapa ostala použiteľná)
+    const singles = match ? fams.filter(f => !f.rod && match.has(f.id)).map(f => f.id).slice(0, 300) : [];
+    found = match ? { rods: ok, singles } : null;
+    // príliš veľa nájdeného naraz by mapu zahltilo – vtedy sa predvolí prvý rod
+    const naraz = match ? ok.reduce((a, n) => a + rody[n].length, 0) + singles.length : 0;
+    if (match) mapHi = match;
+    $("mrod").innerHTML = (match
+      ? (ok.length + singles.length ? `<option value="najdene"${naraz > 600 ? " disabled" : ""}>Všetko nájdené${naraz > 600 ? " (príliš veľa, spresni hľadanie)" : ""}: ${ok.length} ${ok.length === 1 ? "rod" : ok.length < 5 ? "rody" : "rodov"} + ${singles.length} rodín bez prepojenia</option>` : `<option value="">nič nenájdené</option>`)
+      : `<option value="vsetky">Všetky rody naraz (${rodIds.length} rodov, ${rodIds.reduce((a, n) => a + rody[n].length, 0)} rodín)</option>`) +
+      ok.map(n => `<option value="${n}">rod ${esc(rodName(n))} – ${rody[n].length} rodín, ${rozsah([Math.min(...rody[n].map(firstYear)), Math.max(...rody[n].map(firstYear))])}</option>`).join("");
+    if (mapRod && ok.includes(mapRod)) $("mrod").value = mapRod;
+    else if (naraz > 600 && ok.length) $("mrod").value = ok[0];
+    if ($("mrod").value) drawMap(); else $("msvg").innerHTML = "";
+  };
+  $("mdeti").checked = !!prefs.mapDeti;
+  $("mdeti").onchange = () => { prefs.mapDeti = $("mdeti").checked; savePrefs(); if ($("mrod").value) drawMap(); };
+  $("mrod").oninput = () => { mapRod = +$("mrod").value || null; drawMap(); };
+  // hľadanie až keď sa prestane písať
+  let mqT = null;
+  $("mq").oninput = () => { clearTimeout(mqT); mqT = setTimeout(() => { mapRod = null; if ($("mq").value.trim().length < 3) mapHi = null; fillRody(); }, 250); };
+
+  function setMode(m) {
+    mode = m; prefs.rodinyMode = m; savePrefs();
+    $("karty").hidden = m !== "karty"; $("mapa").hidden = m !== "mapa";
+    $("fmode").querySelectorAll("button").forEach(b => b.classList.toggle("cur", b.dataset.m === m));
+    if (m === "mapa") fillRody(); else update();
+  }
+  $("fmode").querySelectorAll("button").forEach(b => b.onclick = () => { if (b.dataset.m === "karty") focus = null; setMode(b.dataset.m); });
+  setMode(mode);
+  // príchod z detailu záznamu: otvor rodokmeň rodiny alebo jej rod na mape
+  if (pendingRodina && famById[pendingRodina.fid]) {
+    const { fid, how } = pendingRodina, f = famById[fid];
+    if (how === "mapa" && f.rod) { $("mq").value = ""; mapRod = f.rod; mapHi = new Set([fid]); setMode("mapa"); }
+    else openFamily(fid);
+  }
+  pendingRodina = null;
+}
+
+
+// ---------- Udalosti: počty podľa rokov, príčiny smrti, epidémie a kronika ----------
+const PRICINY = [
+  ["cholera", "cholera", /koler|choler|epemir/, true], ["kiahne", "kiahne", /himl|variol|kiahn/, true],
+  ["zaskrt", "záškrt", /torokgy|difter|diphth|krup|croup|zaskrt/, true], ["sarlach", "šarlach", /vorheny|skarlat|scarlat|sarlach/, true],
+  ["kasel", "čierny kašeľ", /szamarhurut|pertus|cierny kasel/, true], ["osypky", "osýpky", /kanyaro|morbill|osypk/, true],
+  ["tyfus", "týfus", /tifus|typhus|hagymaz|tyfus|forrolaz|inlaz/, true], ["uplavica", "úplavica / hnačky", /verhas|dysent|dyssent|uplavic|hasmenes|hnack/, true],
+  ["tbc", "tuberkulóza / pľúca", /tudovesz|sorvad|phthis|tuberk|tudo|pluc/, false],
+  ["slabost", "vrodená slabosť", /gyengeseg|debilit|vrodena slabost|koraszul|predcasn/, false], ["staroba", "staroba", /vegelgyengul|aggkor|senect|marasm|staroba|stareck/, false],
+  ["krce", "kŕče", /gorcs|convuls|eclamps|krc/, false], ["vodnatielka", "vodnatieľka", /vizkor|hydrop|vodnatiel/, false],
+  ["hlad", "hlad / bieda", /ehseg|hlad|nyomorusag|koldus|bieda/, false], ["nehoda", "nehoda / násilná smrť", /baleset|vizbe|fulladt|agyon|vasut|akasztot|leesett|eget|utopil|obesil|nehod|zabit/, false],
+];
+const pricinaOf = u => { const t = norm(u.pricina || ""); return PRICINY.find(p => p[2].test(t)); };
+const KAT = { kniha: "kniha", cirkev: "cirkev", cintorin: "cintorín", list: "list", nehoda: "nehoda", vojna: "vojna",
+  vystahovalectvo: "vysťahovalectvo", zeleznica: "železnica", nasilie: "násilie", rodina: "rodina", hlad: "hlad", bieda: "bieda", skola: "škola", povoden: "povodeň", vazenie: "väzenie", pamatihodne: "pamätihodné", slachta: "šľachta a panstvo", epidemia: "epidémia", umrtnost: "vysoká úmrtnosť" };
+
+// roky, ktoré pokrývajú prepísané strany (vsetky = false), alebo všetky strany knihy daného typu (vsetky = true)
+function pokrytieRokov(typ, vsetky) {
+  const hotove = new Set((D.progress || []).filter(p => p.stav === "hotovo").map(p => pramenOf(p) + "|" + +p.subor.slice(0, 4)));
+  const roky = new Set();
+  (D.strany || []).filter(r => r.typ === typ && (vsetky || hotove.has(pramenOf(r) + "|" + +r.index))).forEach(r => {
+    const m = String(r.roky).match(/(\d{4})(?:\s*-\s*(\d{4}))?/); if (!m) return;
+    for (let y = +m[1]; y <= +(m[2] || m[1]); y++) roky.add(y);
+  });
+  return roky;
+}
+
+function stlpcovyGraf({ id, title, sub, data, od, doRoku, farba, pokryte, vKnihe, popisky, tip }) {
+  const W = 1000, H = 150, L = 34, B = 20, T = 18, n = doRoku - od + 1, bw = (W - L) / n;
+  const max = Math.max(1, ...Object.values(data)), krok = max > 60 ? 20 : max > 25 ? 10 : 5, ymax = Math.ceil(max / krok) * krok;
+  const y = v => H - B - (H - B - T) * v / ymax;
+  let svg = "";
+  for (let v = 0; v <= ymax; v += krok) svg += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  // neprepísané roky: sivý pás, nech nulový stĺpec nevyzerá ako „žiadne úmrtia“
+  for (let r = od; r <= doRoku; r++) if (!pokryte.has(r) && vKnihe.has(r)) svg += `<rect class="gapband" x="${L + (r - od) * bw}" y="${T}" width="${bw + 0.5}" height="${H - B - T}"/>`;
+  for (let r = od; r <= doRoku; r++) if (!vKnihe.has(r)) svg += `<rect class="gapband chyba" x="${L + (r - od) * bw}" y="${T}" width="${bw + 0.5}" height="${H - B - T}"/>`;
+  for (let r = od; r <= doRoku; r++) {
+    const v = data[r] || 0, x = L + (r - od) * bw + 1;
+    if (v) svg += `<rect x="${x}" y="${y(v)}" width="${Math.max(1, bw - 2)}" height="${H - B - y(v)}" rx="${Math.min(2, bw / 4)}" fill="${farba}"/>`;
+    if (r % 10 === 0) svg += `<text class="ax" x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${r}</text>`;
+  }
+  (popisky || []).forEach(([r, text]) => { const x = L + (r - od + 0.5) * bw; svg += `<text class="ann" x="${x}" y="${Math.max(11, y(data[r] || 0) - 5)}" text-anchor="middle">${esc(text)}</text>`; });
+  for (let r = od; r <= doRoku; r++) svg += `<rect class="hit" data-r="${r}" x="${L + (r - od) * bw}" y="${T}" width="${bw}" height="${H - B - T}"/>`;
+  setTimeout(() => {
+    const el = document.getElementById(id); if (!el) return;
+    const tipEl = el.querySelector(".tip");
+    el.querySelectorAll(".hit").forEach(h => {
+      h.onmousemove = e => { const r = +h.dataset.r; tipEl.innerHTML = tip(r, data[r] || 0, pokryte.has(r)); tipEl.style.display = "block";
+        const box = el.getBoundingClientRect(); let x = e.clientX - box.left + 12; if (x > box.width - 290) x -= 300; tipEl.style.left = x + "px"; tipEl.style.top = (e.clientY - box.top + 12) + "px"; };
+      h.onmouseleave = () => tipEl.style.display = "none";
+    });
+  });
+  return `<div class="chart" id="${id}"><h3>${title} <span class="sk">${sub}</span></h3><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)} podľa rokov"><defs><pattern id="srafa" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--line)" stroke-width="2"/></pattern></defs>${svg}</svg><div class="tip"></div></div>`;
+}
+
+function renderUdalosti() {
+  const typy = [["krsty", "Krsty", "--s-krsty"], ["sobase", "Sobáše", "--s-sobase"], ["umrtia", "Úmrtia", "--s-umrtia"]];
+  const rokOf = r => +(String(r.krst || r.narodenie || r.datum_sobasu || r.umrtie || "").slice(0, 4)) || +r.rok;
+  const poRokoch = Object.fromEntries(typy.map(([k]) => { const m = {}; (D[k] || []).forEach(r => { const y = rokOf(r); if (y) m[y] = (m[y] || 0) + 1; }); return [k, m]; }));
+  const od = 1796, doRoku = 1895;
+  // príčiny smrti podľa rokov
+  const umrRok = {}, priciny = {};
+  (D.umrtia || []).forEach(u => { const y = rokOf(u), p = pricinaOf(u); if (!y) return;
+    const k = p ? p[0] : "ina"; (umrRok[y] = umrRok[y] || {})[k] = (umrRok[y][k] || 0) + 1; (priciny[k] = priciny[k] || []).push(u); });
+  const nazov = k => (PRICINY.find(p => p[0] === k) || [k, "iná / neuvedená"])[1];
+  // automatické udalosti: epidémie (≥ 5 úmrtí na tú istú infekčnú chorobu v roku) a roky s vysokou úmrtnosťou
+  const auto = [];
+  const pokrUmr = pokrytieRokov("umrtia");
+  Object.entries(umrRok).forEach(([y, m]) => {
+    const total = poRokoch.umrtia[y] || 0;
+    PRICINY.filter(p => p[3] && (m[p[0]] || 0) >= 5).forEach(p => {
+      const ids = (priciny[p[0]] || []).filter(u => rokOf(u) === +y).map(u => u.id);
+      auto.push({ rok: y, datum: y, kategoria: "epidemia", obec: "", popis: `Epidémia – ${p[1]}: ${m[p[0]]} úmrtí z ${total} v tomto roku`, zdroj: ids.slice(0, 6).join("|") + (ids.length > 6 ? `|+${ids.length - 6}` : "") });
+    });
+    const okolie = [];
+    for (let r = +y - 5; r <= +y + 5; r++) if (r !== +y && pokrUmr.has(r)) okolie.push(poRokoch.umrtia[r] || 0);
+    okolie.sort((a, b) => a - b);
+    const med = okolie.length >= 4 ? okolie[Math.floor(okolie.length / 2)] : 0;
+    if (med && total >= 20 && total >= 1.6 * med) auto.push({ rok: y, datum: y, kategoria: "umrtnost", obec: "", popis: `Rok vysokej úmrtnosti: ${total} úmrtí, v okolitých rokoch bežne okolo ${med}`, zdroj: "" });
+  });
+  const amerika = ALL_RECORDS().filter(r => /amerik|america/i.test([r.obec, r.okrajove_poznamky, r.umrtie_poznamka, r.dalsie_udaje, r.zenich_bydlisko, r.nevesta_bydlisko].join(" ")));
+  const vsetky = [...(D.udalosti || []), ...auto].sort((a, b) => String(a.datum).localeCompare(String(b.datum)) || a.popis.localeCompare(b.popis));
+  const epidRoky = Object.entries(umrRok).map(([y, m]) => [+y, PRICINY.filter(p => p[3] && (m[p[0]] || 0) >= 5).sort((a, b) => m[b[0]] - m[a[0]])[0]]).filter(([, p]) => p);
+  // popis len pri najväčších epidémiách, aby sa texty neprekrývali (ostatné ukáže tooltip)
+  const popiskyEpidemii = [];
+  epidRoky.map(([y, p]) => [y, p, umrRok[y][p[0]]]).sort((a, b) => b[2] - a[2])
+    .forEach(([y, p]) => { if (popiskyEpidemii.every(([r]) => Math.abs(r - y) > 5)) popiskyEpidemii.push([y, `${p[1]} ${y}`]); });
+  const tipFor = k => (r, v, pokr) => {
+    if (!pokr && !v) return `<strong>${r}</strong><br><span class="sk">${pokrytieRokov(k, true).has(r) ? "zatiaľ neprepísané" : "tento rok v knihe chýba"}</span>`;
+    let h = `<strong>${r}</strong> · ${v} ${k === "sobase" ? "sobášov" : k === "krsty" ? "krstov" : "úmrtí"}`;
+    if (k === "umrtia" && umrRok[r]) h += "<br>" + Object.entries(umrRok[r]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([p, n]) => `${esc(nazov(p))}: ${n}`).join("<br>");
+    return h;
+  };
+  const grafy = typy.map(([k, label, farba]) => stlpcovyGraf({ id: "g-" + k, title: label, sub: `podľa rokov · ${(D[k] || []).length} záznamov · sivé = zatiaľ neprepísané · šrafované = v knihe chýba`,
+    data: poRokoch[k], od, doRoku, farba: `var(${farba})`, pokryte: pokrytieRokov(k), vKnihe: pokrytieRokov(k, true),
+    popisky: k === "umrtia" ? popiskyEpidemii : [], tip: tipFor(k) })).join("");
+  const spolu = (D.umrtia || []).length;
+  const tabPriciny = Object.entries(priciny).sort((a, b) => (a[0] === "ina") - (b[0] === "ina") || b[1].length - a[1].length).map(([k, us]) => {
+    const roky = {}; us.forEach(u => { const y = rokOf(u); roky[y] = (roky[y] || 0) + 1; });
+    const top = Object.entries(roky).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([y, n]) => `${y} (${n})`).join(", ");
+    return `<tr><td>${esc(nazov(k))}</td><td style="text-align:right">${us.length}</td><td style="text-align:right">${Math.round(100 * us.length / spolu)} %</td><td class="sk">${top}</td></tr>`;
+  }).join("");
+  const kategorie = [...new Set(vsetky.map(e => e.kategoria))];
+  view.innerHTML = `<div class="viz">${grafy}</div>
+    <div class="cols2">
+      <div>
+        <h3>Príčiny smrti</h3>
+        <div class="wrap"><table><thead><tr><th>Príčina</th><th>Úmrtí</th><th>Podiel</th><th>Najviac v rokoch</th></tr></thead><tbody>${tabPriciny}</tbody></table></div>
+        <p class="legend">Zaradené podľa kľúčových slov v stĺpci príčina (maďarsky, latinsky aj v slovenskom preklade). Z ${spolu} prepísaných úmrtí.
+        ${amerika.length ? `<br>Zmienky o Amerike (vysťahovalectvo) v záznamoch: <strong>${amerika.length}</strong>.` : ""}</p>
+      </div>
+      <div>
+        <h3>Kronika</h3>
+        <div class="filters"><select id="ekat"><option value="">Všetky udalosti</option>${kategorie.map(k => `<option value="${esc(k)}">${esc(KAT[k] || k)}</option>`).join("")}</select>
+          <input type="search" id="eq" placeholder="Hľadať v udalostiach…"></div>
+        <div id="evs"></div>
+        <p class="legend">Ručne zapísané udalosti sú v data/udalosti.csv; epidémie a roky vysokej úmrtnosti sa počítajú automaticky z úmrtí.</p>
+      </div>
+    </div>`;
+  const upd = () => {
+    const k = document.getElementById("ekat").value, q = norm(document.getElementById("eq").value);
+    document.getElementById("evs").innerHTML = vsetky.filter(e => (!k || e.kategoria === k) && (!q || norm(e.popis + " " + e.obec + " " + e.rok).includes(q))).map(e => `
+      <div class="ev"><div class="when">${isISO(e.datum) ? fmtDate(e.datum) : esc(e.datum)}</div>
+      <div><span class="kat ${esc(e.kategoria)}">${esc(KAT[e.kategoria] || e.kategoria)}</span>${e.obec ? `<span class="sk">${esc(obecName(zjednotObec(e.obec)))} · </span>` : ""}${esc(e.popis)}
+      ${e.zdroj ? `<div class="src sk">${String(e.zdroj).split("|").map(z => /^sken (\w+:)?\d+/.test(z) ? `<a class="rid" href="${skenUrl(z.match(/^sken (?:(\w+):)?/)[1], z.match(/(\d+)$/)[1])}" target="_blank">${esc(z)}</a>` : byId(z) ? `<a class="rid" data-id="${esc(z)}">${esc(z)}</a>` : esc(z)).join("")}</div>` : ""}</div></div>`).join("") || `<div class="empty">Nič nenájdené.</div>`;
+    document.querySelectorAll("#evs a[data-id]").forEach(a => a.onclick = () => openDetail(byId(a.dataset.id)));
+  };
+  document.getElementById("ekat").oninput = upd; document.getElementById("eq").oninput = upd;
+  upd();
+}
+
+function pramenSelect(id) {
+  const cur = PRAMENE[prefs.pramen] ? prefs.pramen : (D.pramene || [])[0]?.kod;
+  return `<select id="${id}" title="Prameň (film)">${(D.pramene || []).map(p => `<option value="${esc(p.kod)}"${p.kod === cur ? " selected" : ""}>${esc(p.nazov)}${p.film ? ` · film ${esc(p.film)}` : ""}</option>`).join("")}</select>`;
+}
+
+function renderStrany() {
+  const all = D.strany || [];
+  const typy = [...new Set(all.map(r => r.typ))].sort();
+  view.innerHTML = `
+    <div class="filters">
+      ${pramenSelect("pr")}
+      <input type="search" id="q" placeholder="Hľadať v poznámkach, obciach, rokoch…">
+      <select id="typ"><option value="">Všetky typy</option>${typy.map(t => `<option>${esc(t)}</option>`).join("")}</select>
+      <label class="chk"><input type="checkbox" id="bezdup"> skryť duplicity</label>
+    </div>
+    <div class="wrap"><table><thead><tr><th>Sken</th><th>Typ</th><th>Matrika</th><th>Roky</th><th>Obce</th><th>Jazyk</th><th>Záznamov</th><th>Str. knihy</th><th>Poznámka</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="legend">kliknutím na riadok otvoríš sken · <span id="n"></span></p>`;
+  const update = () => {
+    const q = norm(document.getElementById("q").value);
+    const typ = document.getElementById("typ").value;
+    const bez = document.getElementById("bezdup").checked;
+    const pr = document.getElementById("pr").value; prefs.pramen = pr; savePrefs();
+    const rows = all.filter(r => pramenOf(r) === pr);
+    const shown = rows.filter(r => (!q || norm(Object.values(r).join(" ")).includes(q)) && (!typ || r.typ === typ) && (!bez || !isDup(r)));
+    document.getElementById("tb").innerHTML = shown.map(r => `<tr data-i="${r.index}">
+      <td>${pad(r.index)}</td><td>${esc(r.typ)}</td><td>${r.cirkev ? `<span class="cirk ${esc(r.cirkev)}">${esc(CIRKEV[r.cirkev] || r.cirkev)}</span>` : ""}</td><td>${esc(r.roky)}</td><td>${esc((r.obce || "").replaceAll("|", ", "))}</td>
+      <td>${esc(r.jazyk)}</td><td>${esc(r.pocet_zaznamov)}</td><td>${esc(r.cislo_strany_knihy)}</td><td>${esc(r.poznamka)}</td></tr>`).join("");
+    document.getElementById("n").textContent = `${shown.length} z ${rows.length} skenov`;
+    document.querySelectorAll("#tb tr").forEach(tr => tr.onclick = () => window.open(skenUrl(pr, tr.dataset.i), "_blank"));
+  };
+  view.querySelectorAll("input,select").forEach(el => el.oninput = update);
+  update();
+}
+
+function renderOpravy() {
+  const rows = D.opravy || [];
+  const filter = sessionStorage.getItem("opravyFilter") || "navrh";
+  const shown = rows.filter(o => filter === "vsetky" || o.stav === filter);
+  const unsaved = rows.filter(o => o._lokalne).length;
+  const fieldOpts = sel => `<option value="">(vyber pole)</option>` + Object.keys(LABELS).filter(k => !["id", "index"].includes(k))
+    .map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${LABELS[k]}</option>`).join("");
+  view.innerHTML = `
+    ${unsaved ? `<div class="note"><strong>${unsaved}</strong> ${unsaved === 1 ? "rozhodnutie je uložené" : "rozhodnutí je uložených"} len v tomto prehliadači.
+      Stiahni <code>opravy_rozhodnutia.csv</code> do priečinka <code>data</code> a spusti <code>python3 import_opravy.py</code>.
+      <div class="act" style="margin-top:8px"><button class="ok" id="export">Stiahnuť opravy_rozhodnutia.csv</button><button class="no" id="discard">Zahodiť neuložené</button></div></div>` : ""}
+    <div class="filters">
+      <select id="f">${[["navrh", "Na posúdenie"], ["potvrdena", "Potvrdené"], ["zamietnuta", "Zamietnuté"], ["vsetky", "Všetky"]]
+        .map(([v, l]) => `<option value="${v}" ${v === filter ? "selected" : ""}>${l} (${v === "vsetky" ? rows.length : rows.filter(o => o.stav === v).length})</option>`).join("")}</select>
+    </div>
+    <div class="wrap"><table><thead><tr><th>Záznam</th><th>Pole</th><th>Teraz</th><th>Navrhovaná hodnota</th><th>Dôvod</th><th>Stav</th><th></th></tr></thead><tbody>
+    ${shown.map(o => {
+      const r = byId(o.id);
+      const cur = r ? (r._povodne && o.pole in r._povodne ? r._povodne[o.pole] : r[o.pole]) : "";
+      return `<tr data-n="${o._n}">
+        <td><a class="rid" data-id="${esc(o.id)}">${esc(o.id)}</a>${r ? `<br><span class="sk">${esc(r.dieta || "")} ${esc(r.rok || "")}</span>` : `<br><span class="sk">záznam nenájdený</span>`}</td>
+        <td><select class="pole">${fieldOpts(o.pole)}</select></td>
+        <td>${o.pole && r ? esc(cur) : ""}</td>
+        <td><input class="nova" value="${esc(o.nova_hodnota)}" placeholder="doplň hodnotu" style="width:100%;min-width:180px"></td>
+        <td>${esc(o.dovod)}</td>
+        <td class="st-${esc(o.stav)}">${{ navrh: "na posúdenie", potvrdena: "potvrdená", zamietnuta: "zamietnutá" }[o.stav] || esc(o.stav)}${o._lokalne ? `<br><span class="sk">neexportované</span>` : ""}</td>
+        <td class="act"><button class="ok">Potvrdiť</button><button class="no">Zamietnuť</button>${o.stav !== "navrh" ? `<button class="back">Vrátiť</button>` : ""}</td></tr>`;
+    }).join("") || `<tr><td colspan="7" class="empty">Nič na zobrazenie.</td></tr>`}
+    </tbody></table></div>
+    <p class="legend">Potvrdená oprava sa prejaví vo všetkých kartách (<span class="fixed">zelené</span> pole, pôvodná hodnota v bubline). Pôvodný prepis v krsty.csv sa nemení.</p>`;
+  document.getElementById("export")?.addEventListener("click", () => {
+    const cols = ["id", "pole", "nova_hodnota", "dovod", "stav"];
+    const q = v => /[",\n]/.test(v ?? "") ? `"${String(v).replaceAll('"', '""')}"` : (v ?? "");
+    const csv = [cols.join(","), ...rows.map(o => cols.map(c => q(o[c])).join(","))].join("\n") + "\n";
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "opravy_rozhodnutia.csv" });
+    a.click();
+  });
+  document.getElementById("discard")?.addEventListener("click", () => {
+    if (confirm("Zahodiť rozhodnutia, ktoré ešte nie sú v data/opravy.csv?")) { saveLocal({}); location.reload(); }
+  });
+  document.getElementById("f").onchange = e => { sessionStorage.setItem("opravyFilter", e.target.value); renderOpravy(); };
+  view.querySelectorAll("a.rid").forEach(a => a.onclick = () => { const r = byId(a.dataset.id); if (r) openDetail(r); });
+  view.querySelectorAll("tr[data-n]").forEach(tr => {
+    const save = stav => {
+      const pole = tr.querySelector(".pole").value, nova = tr.querySelector(".nova").value;
+      if (stav === "potvrdena" && !pole) return alert("Vyber pole, ktoré sa má opraviť.");
+      if (stav === "potvrdena" && !nova && !confirm("Navrhovaná hodnota je prázdna – pole sa vymaže. Pokračovať?")) return;
+      const o = rows[tr.dataset.n], all = loadLocal();
+      all[`${tr.dataset.n}|${o.id}`] = { pole, nova_hodnota: nova, stav };
+      saveLocal(all);
+      location.reload();
+    };
+    tr.querySelector(".ok")?.addEventListener("click", () => save("potvrdena"));
+    tr.querySelector(".no")?.addEventListener("click", () => save("zamietnuta"));
+    tr.querySelector(".back")?.addEventListener("click", () => save("navrh"));
+  });
+}
+
+function renderPriebeh() {
+  const pr = PRAMENE[prefs.pramen] ? prefs.pramen : (D.pramene || [])[0]?.kod;
+  setTimeout(() => { const el = document.getElementById("prp"); if (el) el.oninput = () => { prefs.pramen = el.value; savePrefs(); show(); }; });
+  const rows = (D.progress || []).filter(r => pramenOf(r) === pr);
+  const all = (D.strany || []).filter(r => pramenOf(r) === pr && ["krsty", "sobase", "umrtia", "zmiesane"].includes(r.typ) && !isDup(r)).length;
+  const done = rows.filter(r => r.stav === "hotovo");
+  const recs = done.reduce((s, r) => s + (+r.pocet_zaznamov || 0), 0);
+  const mins = r => r.cas_zaciatok && r.cas_koniec ? ((new Date(r.cas_koniec) - new Date(r.cas_zaciatok)) / 60000).toFixed(1) : "";
+  return `<div class="filters">${pramenSelect("prp")}</div><p>Spracovaných <strong>${done.length}</strong> z ~${all} strán so zápismi (${all ? (100 * done.length / all).toFixed(1) : 0} %) · ${recs} záznamov${all ? "" : " · mapa strán tohto prameňa ešte nie je"}</p>
+    <div class="wrap"><table><thead><tr><th>Súbor</th><th>Stav</th><th>Záznamov</th><th>Začiatok</th><th>Trvanie (min)</th><th>Poznámka</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td><a href="${skenUrl(pr, r.subor.slice(0, 4))}" target="_blank">${esc(r.subor)}</a></td><td>${esc(r.stav)}</td><td>${esc(r.pocet_zaznamov)}</td>
+      <td>${esc((r.cas_zaciatok || "").replace("T", " "))}</td><td>${mins(r)}</td><td>${esc(r.poznamka)}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+function renderKniha() {
+  return (D.pramene || []).map(p => { const md = (D.prehlady || {})[p.kod] || "";
+    return `<div class="md" style="margin-bottom:16px"><p class="sk">${esc(p.nazov)}${p.film ? ` · film FamilySearch ${esc(p.film)}` : ""} · ${esc(p.popis || "")}</p>${md ? (window.marked ? marked.parse(md) : `<pre>${esc(md)}</pre>`) : "<p>Prehľad tohto prameňa ešte nie je spísaný.</p>"}</div>`; }).join("");
+}
+
+function renderSlovnik() {
+  const t = (title, rows, cols) => `<h3>${title}</h3><div class="wrap" style="margin-bottom:20px"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${mark(r[c[1]], "", r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return t("Obce", D.slovnik_obce || [], [["Maďarsky", "orig"], ["Latinsky", "latinsky"], ["Slovensky", "sk"], ["Poznámka", "poznamka"]]) +
+    t("Krstné mená", D.slovnik_mena || [], [["Maďarsky", "orig"], ["Latinsky", "latinsky"], ["Slovensky", "sk"]]) +
+    t("Pojmy a skratky", D.slovnik_pojmy || [], [["Pojem", "pojem"], ["Jazyk", "jazyk"], ["Význam", "vyznam"]]) +
+    t("Preklady výrazov (stavy, náboženstvo, príčiny smrti – použité pri zobrazení záznamov)", D.preklady || [], [["Výraz", "vyraz"], ["Jazyk", "jazyk"], ["Slovensky", "preklad"], ["Poznámka", "poznamka"]]);
+}
+
+document.getElementById("sub").textContent = (D.pramene || []).map(p => p.nazov + (p.film ? ` (film ${p.film})` : "")).join(" · ");
+if (!window.DATA) view.innerHTML = `<div class="empty">Chýba data/data.js – spusti <code>python3 build_data.py</code>.</div>`;
+else show();
+</script>
+</body>
+</html>
