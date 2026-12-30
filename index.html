@@ -150,7 +150,7 @@ th.sortable:hover { color: var(--accent); }
 </head>
 <body>
 <header>
-  <h1>Matriky Obišovce a Budimír</h1>
+  <h1>Matriky Obišovce a Budimír <span id="roky"></span></h1>
   <p class="sub" id="sub"></p>
 </header>
 <nav id="tabs"></nav>
@@ -378,6 +378,10 @@ const TABS = [
   { key: "priebeh", label: "Priebeh prepisu", proj: true, count: (D.progress || []).filter(r => r.stav === "hotovo").length, render: renderPriebeh },
   { key: "opravy", label: "Opravy", proj: true, count: (D.opravy || []).filter(o => o.stav === "navrh").length, render: renderOpravy },
 ];
+
+// roky v nadpise: od prvého po posledný prepísaný záznam
+{ const ys = ["krsty", "sobase", "umrtia"].flatMap(k => (D[k] || []).map(r => +r.rok).filter(Boolean));
+  if (ys.length) { const t = `${Math.min(...ys)}–${Math.max(...ys)}`; document.getElementById("roky").textContent = t; document.title += " " + t; } }
 
 let current = location.hash.slice(1) || "krsty";
 const view = document.getElementById("view");
